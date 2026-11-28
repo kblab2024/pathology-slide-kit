@@ -1,7 +1,7 @@
 # scripts/：共用教案工具（只有一份，所有課程共用）
 
 讀課程設定的工具用 `--course <課程>` 指定課程；`<課程>` 是課程資料夾名（例 `immune`），或直接給 course.yaml（或含它的資料夾）的路徑。
-收 `--course` 的：gen_pptx、check_deck、style_check、img_todo、fit_capacity、assemble、merge_facts、merge_written、validate_blueprint、check_written、render_pdf_pages、robbins_crop、to_claude_slides、html_deck、make_gemini_handoff。
+收 `--course` 的：gen_pptx、check_deck、style_check、img_todo、fit_capacity、assemble、merge_facts、merge_written、validate_blueprint、check_written、render_pdf_pages、robbins_crop、to_claude_slides、html_deck、html_manual、make_gemini_handoff。
 不收 `--course` 的（照下方各自的用法）：make_batches、export_pdf、extract_deck_images、dump_pptx、diff_decks、gen_lab_pptx、html_lab_deck、strip_notes、debg_schematic、wsi_crop、annotate_shot、merge_annot、verify_quotes、check_public、fetch_moex_dent_exam、parse_moex_exam、build_tcm_bank。每支都有 `--help`。
 所有路徑、字級、色票、選單、國考題庫、框架圖都在 course.yaml；**換課程不改程式，只改 course.yaml**。
 安裝見 `../setup/windows.md`、`../setup/mac.md`（本機）與 `../setup/cloud-setup.sh`（雲端或其他 Linux，Ubuntu）。
@@ -73,6 +73,7 @@ gen_pptx 每次會印出「量字字型：…」，也寫進 `_layout.json` 的 
 | 8 文字風格檢查 | `python style_check.py --course <課程>` | RED／WARN（讀 `style/rules.yaml`＋課程 glossary；中英對照範圍依 course.yaml `bilingual`：`per_slide` 逐張、`first_per_deck`（預設）看首見率、`off`）。教師看過、說這一講就這樣留的寫法，逐處寫進 course.yaml 的 `style_allow`（`{slide, text, why, rule?, n?}`），那幾處改列「教師核可」、不算 RED；不是通則，沒用到的項目會列 WARN |
 | 9 匯出 PDF＋縮圖 | `python export_pdf.py <pptx> --pdf <pdf> --sheets <資料夾> --pngs <資料夾> [--engine libreoffice]` | PDF、4×3 縮圖拼板、逐張 PNG |
 | 10 待補圖清單 | `python img_todo.py --course <課程>` | `成品/待補圖清單.md` |
+| 10b 講台教師參考手冊 HTML（必做） | `python html_manual.py --course <課程> --deck <deck> [--data <manual.json>]` | `成品/教師參考手冊_<deck>.html`（不附原投影片圖、西醫與中醫／國考逐張約 600 字參考資料、零改稿紀錄與代號；`AGENTS.md` 硬規則 24） |
 | 11 Gemini 重寫（必做） | `python rewrite_pack.py make --course <課程> --deck <deck> --out <資料夾>` → 教師拿去 Gemini 跑 → `python rewrite_pack.py apply --course <課程> --deck <deck> <回覆檔…> [--write]` | 重寫包（一節一份 `.md`）；回來後 `_archive/revoice/` 的對照表、退回包、套用紀錄；`--write` 才套回來源檔（`AGENTS.md` 硬規則 17、SOP 第 9b 步） |
 
 說明：
@@ -88,6 +89,7 @@ gen_pptx 每次會印出「量字字型：…」，也寫進 `_layout.json` 的 
 - `merge_written.py --course <課程> --dir <written> --blueprint <bp.json>`：各批合併成 written.json，glossary_additions 併進 glossary.md，issues 彙整成 issues.md。
 - `to_claude_slides.py --course <課程> …`：把素材池轉成 Claude Slides（網頁投影片）的檔案，見該檔 docstring。
 - `html_deck.py --course <課程> [--max-side 1200] [--quality 75]`：產一個圖片內嵌的 HTML 檔（`成品/…(HTML)_日期.html`），不需上傳，手機或任何瀏覽器直接開；←／→ 換張。教師 2026-10-14「成品要有 html 版」。
+- `html_manual.py --course <課程> [--deck <deck>] [--data <manual.json>] [--out <檔案.html>] [--min-chars 480] [--max-chars 820] [--strict]`：產 Mac 講台翻頁式「教師參考手冊 HTML」（預設讀 `<課程>/_archive/build/manual_<deck>.json`、輸出 `<課程>/成品/教師參考手冊_<deck>.html`，交件檔名 `教師參考手冊(HTML)_<講題>_<YYYYMMDD>_草稿N.html`；`AGENTS.md` 硬規則 24）。不內嵌任何原投影片縮圖（原投影片已在教師 iPad 上），整頁寬度留給文字；張號 `#1`–`#N` 與 PPTX 逐張對齊（`←／→／空白鍵／J／K` 翻頁、`A-/A+` 即時調字級、`D` 深淺講台主題、`G` 單雙欄、`P` 全文總覽、`/` 關鍵字跳張、底端預告下一張標題）；自動檢查全部 slug 無缺漏、零事實帳代號（`Sxx-xxx`）與改稿標記（`refine 移下`、`revise:` 等），以及除封面與分節張外每張約 600 字（目標 550–680 字）。
 
 Mac、任務 B 與交件工具（不收 `--course`，除了 draw_flow 的 `--course` 只讀配色）：
 - `lo_fonts_mac.sh`：Mac 上把 PowerPoint for Mac 內建的微軟正黑體（與 Arial、Calibri、Times）放進 LibreOffice.app 的字型資料夾，`export_pdf.py --engine libreoffice` 就用和 PowerPoint 相同的字型排版（2026-10-20）。LibreOffice 更新後再跑一次。

@@ -42,6 +42,7 @@ cd "<kit>/scripts" && SLIDEKIT_MATERIALS="<materials>" PYTHONIOENCODING=utf-8 py
 | 任務 | 讀 |
 |---|---|
 | 接手一門正在做的課 | 該課 `_archive/handoff.md` → 該課 `CLAUDE.md` → `brief.md` → `course.yaml`（課程指引檔名叫 CLAUDE.md，內容對所有工具都適用，自己打開讀） |
+| 雙引擎協作做課（Claude 階段 0–1 研究 → Gemini 階段 2–3 分步撰寫／生圖／擴寫 ＋ Orchestrator 收尾） | `docs/雙引擎協作工作流.md` → `docs/多session做法.md` → 工具 `scripts/make_gemini_handoff.py`、`scripts/debg_schematic.py`、`workflows/gemini_stage23.py` |
 | 一門課分好幾個 session 做 | `docs/多session做法.md`（四個階段，一個階段一個 session）、範本 `templates/handoff.template.md` |
 | 做新教案 | `docs/SOP_新教案流程.md` → `style/guide/00_README.md` 任務 A → 該課的 `CLAUDE.md`、`brief.md`、`course.yaml` |
 | 在他的 deck 上改版、衍生給另一班 | `00_README.md` 任務 B → `30_結構/38_課別差異.md` |
@@ -124,6 +125,11 @@ cd "<kit>/scripts" && SLIDEKIT_MATERIALS="<materials>" PYTHONIOENCODING=utf-8 py
     - **表格**：首欄是單一名詞時可以把英文換到下一行（`<!-- tbl: first=stack -->`），隔一張用一次，會讓表格放不下的張不用；放不下的表拆回兩張，不縮字。
     - 仍照硬規則 15（原生圖形、可以在 PowerPoint 改字）、硬規則 3（字 ≥24pt、每次都附英文）、硬規則 21（不做淡色底的數字卡）。把句子改寫成另一種結構（例：左右對照）是改內容，不算排法，要先問教師。
     - `check_deck.py` 沒有查；算圖時逐張看流程圖有沒有編號、相鄰兩張是不是同一種、拆頁有沒有重疊。
+23. **非序列內容嚴禁畫成流程圖；獨立病種嚴禁畫合流箭頭；淡藍底色示意圖一律做外圍透明去背（2026-11-28 定案；所有課）。** 完整細則與範例在 `docs/雙引擎協作工作流.md` 第 3 節。
+    - **禁假流程圖**：原生流程圖（`flow_shapes.py`）只用在真正具時間先後或因果推進的病程（一講約 4–6 張）。平行分類、解剖回流對比、年齡與腫瘤分佈、染色組合、鑑別診斷陷阱等非序列內容，畫成流程圖屬於嚴重設計錯誤；一律改用**六種非流程圖視覺構想**輪流呈現：①透明去背機轉示意圖(`flash`)、②透明去背解剖地圖＋臨床禁忌推演張(`flash`＋`left`)、③白底細框無箭頭結構矩陣(`diagram`，`light: "FFFFFF"`)、④`slate` 雙欄／三欄平行鑑別表(`table3`)、⑤無框大字數據欄(`stats`，頂行 `44pt` 大字 ≤6 字元以免實排折行壓字)、⑥30pt 自問自答與病理推演張(`left`)。
+    - **禁跨病種錯誤合流**：兒童與成人的獨立疾病（例：良性青春期前型畸胎瘤 vs 惡性青春期後型畸胎瘤）必須用無箭頭平行對照表或左右獨立欄切開，嚴禁用 `diamond` 或 `merge` 箭頭合流到其中一邊的治療處置。
+    - **語法擴張不壓縮**：在 110／150 張上限內寫完整主詞動詞因果句與嚴謹平易近人的台灣醫學中文（適度帶入「其實」「不過」「反過來」「為什麼…？因為…」），禁用生造電報縮語與生硬翻譯腔；`flash`、`table3`、`diagram` 的標題與上方引導句各守 1 行以保留圖表高度。
+    - **淡藍底示意圖透明去背**：`slate` 內容張底色為 `#F8FAFC`，所有素雅無字母圖（`*_M.png`）皆須經 `scripts/debg_schematic.py` 做邊界連通洪水去背轉為 `RGBA`（外圍 `alpha = 0`、標籤 JSON `"halo": false`，同時 100% 保留圖內封閉白色胞質、核周空暈與管腔），並將 HTML 專用 `*_標籤.png` 外框同步染為 `#F8FAFC`。
 
 ## 4. 工作流：多代理的步驟怎麼做
 

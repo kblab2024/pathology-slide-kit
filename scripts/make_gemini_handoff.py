@@ -105,6 +105,7 @@ def main():
             items = data.get("facts") or data.get("items") or (data if isinstance(data, list) else [])
             contras = data.get("contradictions") or []
             lines = [f"# 段落事實摘要：{sid}", ""]
+            qlines = [f"# 講台教師參考手冊專用原文引句索引（僅供 D5 使用）：{sid}", ""]
             cnt = 0
             last_h = None
             for it in items:
@@ -118,10 +119,14 @@ def main():
                     continue
                 if hd and hd != last_h:
                     lines.append(f"\n### {hd}")
+                    qlines.append(f"\n### {hd}")
                     last_h = hd
                 cnt += 1
                 fig_tag = f" [Fig.{it['fig']}]" if it.get("fig") else ""
                 lines.append(f"- `{fid}` (p.{pg}{fig_tag})：{zh}")
+                qt = str(it.get("quote") or "").strip()
+                if qt:
+                    qlines.append(f"- (Robbins 11e p.{pg}{fig_tag}) \"{qt}\"")
             if contras:
                 lines.append("\n## 課本內部前後不一致（上投影片時須前後並陳並附頁碼）")
                 for c in contras:
@@ -132,6 +137,8 @@ def main():
                         contradictions_all.append(f"- `{sid}` `{cid}`：{desc}")
             seg_out = os.path.join(out_dir, f"seg_{sid}.md")
             open(seg_out, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
+            q_out = os.path.join(out_dir, f"quotes_{sid}.md")
+            open(q_out, "w", encoding="utf-8", newline="\n").write("\n".join(qlines) + "\n")
             seg_summaries.append((sid, cnt, f"seg_{sid}.md"))
     else:
         fr_p = os.path.join(cd, "facts", "facts_R.json")
@@ -149,15 +156,22 @@ def main():
                 by_seg.setdefault(sid, []).append(it)
             for sid, s_items in sorted(by_seg.items()):
                 lines = [f"# 段落事實摘要：{sid}", ""]
+                qlines = [f"# 講台教師參考手冊專用原文引句索引（僅供 D5 使用）：{sid}", ""]
                 cnt = 0
                 for it in s_items:
                     zh = _clean_zh_fact(it)
                     if not zh:
                         continue
                     cnt += 1
-                    lines.append(f"- `{it.get('id','')}` (p.{it.get('page','')})：{zh}")
+                    pg = it.get("page", "")
+                    lines.append(f"- `{it.get('id','')}` (p.{pg})：{zh}")
+                    qt = str(it.get("quote") or "").strip()
+                    if qt:
+                        qlines.append(f"- (Robbins 11e p.{pg}) \"{qt}\"")
                 seg_out = os.path.join(out_dir, f"seg_{sid}.md")
                 open(seg_out, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
+                q_out = os.path.join(out_dir, f"quotes_{sid}.md")
+                open(q_out, "w", encoding="utf-8", newline="\n").write("\n".join(qlines) + "\n")
                 seg_summaries.append((sid, cnt, f"seg_{sid}.md"))
 
     # 2. 外部查核文獻 facts_X.json（含投影片精練 claim_zh、講台手冊深層 manual_detail_zh 與課本對照 conflicts）

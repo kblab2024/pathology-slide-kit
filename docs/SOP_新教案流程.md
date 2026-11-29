@@ -303,7 +303,7 @@ run rewrite_pack.py apply --course $C --deck <deck> <回覆檔 …> --tag gemini
 
 ## 第 10 步：交付
 
-成品在 `$CD/成品/`：`病理學{碼}_{講題}(PPTX)_{YYYYMMDD}.pptx`、同名 `(PDF)`、同名 `(HTML)`、`待教師裁決清單.md`、`待補圖清單.md`、參考資料（`參考資料_<deck>.md`，只給教師；硬規則 18）、**講台教師參考手冊 HTML**（`教師參考手冊_<deck>.html`，交件檔名 `教師參考手冊(HTML)_<講題>_{YYYYMMDD}_草稿N.html`，由 `[py] html_manual.py --course $C --deck <deck>` 產出：不附原投影片圖、西醫與中醫／國考逐張約 600 字參考資料、零內部代號與改稿紀錄；硬規則 24，每一講必交）。日期用上課日（course.yaml `lecture_date`）。
+成品在 `$CD/成品/`：`病理學{碼}_{講題}(PPTX)_{YYYYMMDD}.pptx`、同名 `(PDF)`、同名 `(HTML)`、`待教師裁決清單.md`、`待補圖清單.md`、參考資料（`參考資料_<deck>.md`，只給教師；硬規則 18）、**講台教師參考手冊 HTML**（`教師參考手冊_<deck>.html`，交件檔名 `教師參考手冊(HTML)_<講題>_{YYYYMMDD}_草稿N.html`，由 `[py] html_manual.py --course $C --deck <deck> --min-orig-pct 28 --min-svgs 15 --strict` 產出：不附原投影片截圖、西醫與中醫／國考逐張全寫、原文比例 30%–40%、重點頁內嵌向量 SVG 簡圖、零內部代號與改稿紀錄；硬規則 24，每一講必交）。日期用上課日（course.yaml `lecture_date`）。
 
 - **一律是草稿**：交件資料夾、檔名、一起交的檔照 `docs/教師偏好與決策.md` 第 8 節。
 - **草稿要附 Gemini 重寫包**（第 9b 步；每一講必做）。回覆套回來以後交下一版，那一版才算走完流程。

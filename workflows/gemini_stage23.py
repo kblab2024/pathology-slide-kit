@@ -147,22 +147,23 @@ def make_rephraser(sec):
 def make_manual_writer(sec):
     sidx = sec["sec_idx"]
     segs = ", ".join(f"`{HDIR}/{fn}`" for fn in sec.get("seg_files", []))
+    qfiles = ", ".join(f"`{HDIR}/{fn.replace('seg_', 'quotes_')}`" for fn in sec.get("seg_files", []))
     pol_p = f"{HDIR}/sec{sidx}_polished.md"
     out_p = f"{HDIR}/manual_sec{sidx}.json"
     return run_labeled(
         f"d5:manual:sec{sidx}",
-        f"""你是病理學大堂課的講台教師參考手冊主筆（硬規則 24）。請讀取：
+        f"""你是病理學大堂課的講台教師參考手冊主筆（硬規則 24，2026-11-29 升級版）。請讀取：
 - `{pol_p}`（確認本節每一張投影片的最終 `slug`、型別與內容）
-- 該節事實摘要：{segs}、`{HDIR}/lit_verified.md`（請充分運用內含的「講台手冊深層細節」與「最新指引 vs Robbins 對照」），以及國考候選題 `{CD}/_archive/gather/exam/exam_candidates.json`（若有）
+- 該節事實摘要：{segs}、對應原文引句檔：{qfiles}、`{HDIR}/lit_verified.md`（充分運用「講台手冊深層細節」與「最新指引 vs Robbins 對照」），以及國考候選題 `{CD}/_archive/gather/exam/exam_candidates.json`（若有）
 
-任務：為 `{pol_p}` 中的**每一張投影片（含封面、分節張、西醫內容張、國考題張、中醫融合／辨證張，一個 slug 都不能漏）**撰寫講台參考資料，輸出 JSON 至 `{out_p}`，格式為：
-`{{ "<slide_slug>": {{ "cat": "西醫病理｜機轉（或國考解析／中醫對照／封面／分節導覽）", "items": [ {{"tag": "段標", "text": "段落內文…"}}, ... ] }} }}`
+任務：為 `{pol_p}` 中的**每一張投影片（含封面、分節張、西醫內容張、國考題張、中醫融合／辨證張，一個 slug 都不能漏）**撰寫講台參考資料，輸出 JSON 至 `{out_p}`（務必寫入共用工作區路徑），格式為：
+`{{ "<slide_slug>": {{ "cat": "西醫病理｜機轉", "quotes": [{{"src": "Robbins 11e p.XXX", "text": "\\"Verbatim quote...\\""}}], "svg": "<svg viewBox=\\"0 0 880 215\\" ...>...</svg>", "svg_caption": "圖解：...", "items": [ {{"tag": "段標", "text": "段落內文…"}}, ... ] }} }}`
 
-嚴格規範（`html_manual.py` 會逐項機械檢查）：
-1. **字數與深度**：封面與分節張簡述本講／本節架構即可（約 80–180 字）；其餘每一張西醫內容張、國考題張、中醫融合張，中英可見字數必須落在 **550–680 字（全講平均約 600 字）**，拆成 3–5 個帶小標（`tag`）的段落。
-2. **內容重點**：西醫張寫深層分子與形態機轉、關鍵數據與 *Robbins* 11e 精確印刷頁碼（例 `Robbins 11e p.958`）、LM／IF／EM／IHC 判讀重點、課本內部頁碼差異並陳、WHO 第 5 版／最新指引補充與鑑別診斷陷阱；國考與中醫張寫正解與三個誘答選項拆解、典籍原文出處、方劑組成與君臣佐使、臨床實證與交互作用／毒性警語。
+嚴格規範（`html_manual.py --strict` 會逐項機械檢查）：
+1. **原文比例 30%–40% 與字數深度**：封面與分節張簡述架構（約 150–350 字）；其餘每一張內容張、國考題張、中醫融合張，總字數落在 **580–880 字**，且**原文閱讀當量比例必須達 30%–42%**（西醫張 `"quotes"` 必附 2–3 條 *Robbins 11e*／WHO／指引真實逐字英文原句＋頁碼；中醫與國考張附核實之典籍條文原文＋對應西醫英文原句；`"items"` 拆成 3–4 段並自然使用醫學英文術語，淘汰生硬純中譯）。
+2. **重點頁內嵌向量 SVG 簡圖（本節挑 5–8 張複雜機轉／解剖層次／沉積座標／鑑別樹）**：以 `"svg"` 繪製 `<svg viewBox="0 0 880 215" xmlns="http://www.w3.org/2000/svg">`，一律使用 `var(--svg-card)`、`var(--svg-ink)`、`var(--svg-sec)`、`var(--svg-border)`、`var(--svg-blue)`／`--svg-blue-fill`、`var(--svg-orange)`／`--svg-orange-fill`、`var(--svg-red)`、`var(--svg-teal)`、`var(--svg-purple)` 等 CSS 變數以支援講台深淺色模式自動切換，且 `<defs>` marker `id` 必帶節號與張號前綴防衝突；嚴禁內嵌點陣圖。
 3. **絕對禁止內部代號與改稿雜訊**：嚴禁出現 `S12-052` 這類事實帳代號、`refine 移下`、`移下投影片`、`revise:`、`fix:deck` 或 HTML 註解 `<!-- -->`。
-寫完並自行用 Python 驗證 JSON 合法且無禁用代號後，回傳 `{{"path": "{out_p}", "count": 張數, "notes": "第 {sidx} 節教師手冊完成"}}`。""",
+寫完並自行用 Python 驗證 JSON 合法、SVG XML 解析無誤且原文比例達標後，回傳 `{{"path": "{out_p}", "count": 張數, "notes": "第 {sidx} 節教師手冊完成"}}`。""",
         role=f"D5 Sec {sidx} Manual Author",
         model="inherit",
     )
@@ -205,7 +206,7 @@ final_res = await run_labeled(
    - `export_pdf.py`（LibreOffice 產 PDF、PNG 與縮圖拼板）
    - `check_render.py`（修到實排 `RED 0, WARN 0`）
    - `html_deck.py`（產完整 HTML 與 `--max-side 640 --quality 42` `<4 MB` HTML 小圖版）
-   - `html_manual.py --course {COURSE} --deck {DECK}`（產 `成品/教師參考手冊_{DECK}.html`，確認 0 RED、無缺張、無代號雜訊）
+   - `html_manual.py --course {COURSE} --deck {DECK} --min-orig-pct 28 --min-svgs 15 --strict`（產 `成品/教師參考手冊_{DECK}.html`，確認 0 RED、無缺張、原文比例 30%–40%、含向量 SVG 簡圖、無代號雜訊）
 3. 檢視縮圖拼板確認無壓邊或截字，更新 `{CD}/成品/參考資料_{DECK}.md` 與 `{CD}/成品/待教師裁決清單_{DECK}.md`。
 回傳 `{{"path": "{CD}/成品/教師參考手冊_{DECK}.html", "count": 1, "notes": "投影片與講台教師手冊全綠通過可交件"}}`。""",
     role=f"Build & Render Verifier ({DECK})",

@@ -116,10 +116,11 @@ def format_inline(text):
 
 
 def sanitize_and_validate_svg(svg_raw):
-    """清理裸 & 符號並驗證 SVG 為合法的純向量 XML（禁內嵌點陣圖與外部連線）。回傳 (clean_svg, err_msg)。"""
+    """清理 SVG 內部註解與裸 & 符號，並驗證 SVG 為合法的純向量 XML（禁內嵌點陣圖與外部連線）。回傳 (clean_svg, err_msg)。"""
     s = (svg_raw or "").strip()
     if not s:
         return "", None
+    s = re.sub(r"<!--.*?-->", "", s, flags=re.S).strip()
     s = BARE_AMP_RE.sub("&amp;", s)
     if not s.lower().startswith("<svg"):
         return s, "SVG 必須以 <svg 開頭"

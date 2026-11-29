@@ -79,7 +79,8 @@ async function main() {
   const tcm = { ...base, deck: 'x', course_dir: '/m/courses/x', run_dir: '/m/courses/x/_archive/research/tcm', lecture: 'test', pool: '/m/courses/x/sources/x-pool.md',
     layout: '/m/courses/x/成品/x_layout.json', quiz_doc: '/m/courses/x/成品/q.md', clusters: [{ key: 'a', title: 'A', scope: 's' }, { key: 'b', title: 'B', scope: 's' }] }
   const cases = [
-    ['lecture-gather.js', base, gatherLoad, 13 * 4 + 3 + 14 * 3 - 1 + 1],
+    ['lecture-gather.js', base, gatherLoad, 13 * 4 + 3 + 14 * 5 - 1 + 1],
+    ['lecture-gather.js', { ...base, lit_verifiers: 1 }, gatherLoad, 13 * 4 + 3 + 14 * 3 - 1 + 1],
     ['lecture-gather.js', { ...base, parts: ['facts'], segments: ['S01', 'S02'], refuters: 1 }, gatherLoad, 2 * 3 + 1],
     ['lecture-blueprint.js', base, null, 1 + 3 + 3 + 3],
     ['lecture-write.js', base, batchLoad, 1 + 2 * 5 + 1],
@@ -91,6 +92,7 @@ async function main() {
     ['style-guide.js', { kit: base.kit, materials: base.materials, course: 'immune', date: '2026-09-25' }, null, 23 * 2 + 2 + 1],
     ['tcm-fusion-research.js', tcm, null, 2 * 2 + 6],
     ['tcm-fusion-research.js', { ...tcm, done: { 'research:a': '/old/sec_a.md' } }, null, 2 * 2 + 6 - 1],
+    ['lecture-seed.js', { ...base, deck: 'main', effort: 'xhigh', effort_hard: 'max' }, null, 2],
     ['lecture-write.js', { kit: base.kit }, null, 0],
   ]
   for (const [f, a, lj, expect] of cases) {

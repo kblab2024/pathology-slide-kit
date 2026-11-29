@@ -45,7 +45,11 @@ def main():
         for cl in d.get("claims", []):
             cl["topic"] = d.get("topic")
             (X["claims"] if cl.get("verified") else X["rejected"]).append(cl)
-        X["conflicts"] += [dict(x, topic=d.get("topic")) for x in d.get("conflicts", [])]
+        for cf in d.get("conflicts", []):
+            if cf.get("verified") is False:
+                X["rejected"].append(dict(cf, topic=d.get("topic"), is_conflict=True))
+            else:
+                X["conflicts"].append(dict(cf, topic=d.get("topic")))
     json.dump(X, open(c.path("facts_X"), "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=1)
     L = [f"# 事實帳：{c['topic']}", "", f"R 層＝{R['source']}（唯一正典）；X 層＝文獻補充（必引出處，不得蓋過 R 層）。", "",
          f"R 層 {len(R['facts'])} 條、圖 {len(R['figures'])}、表 {len(R['tables'])}；X 層 {len(X['claims'])} 條（剔除 {len(X['rejected'])}、衝突 {len(X['conflicts'])}）。", ""]
@@ -58,11 +62,15 @@ def main():
         L.append(f"- `{f['id']}` p.{f.get('page')}｜{f.get('zh') or ''}｜{f.get('en') or ''}")
     L += ["", "## 文獻補充（X）", ""]
     for cl in X["claims"]:
-        L.append(f"- `{cl['id']}`｜{cl.get('claim_zh')}｜{cl.get('slide_cite')}")
+        det = f"（手冊詳情：{cl['manual_detail_zh']}）" if cl.get("manual_detail_zh") else ""
+        L.append(f"- `{cl['id']}`｜{cl.get('claim_zh')}｜{cl.get('slide_cite')}{det}")
     if X["conflicts"] or R["contradictions"]:
-        L += ["", "## 衝突與矛盾（交教師裁決）", ""]
+        L += ["", "## 衝突與矛盾（交教師裁決／醫學系並列／講台手冊詳解）", ""]
         L += [f"- Robbins 自身：{x}" for x in R["contradictions"]]
-        L += [f"- 文獻 vs Robbins（{x.get('topic')}）：Robbins「{x.get('robbins') or x.get('textbook')}」／文獻「{x.get('paper')}」" for x in X["conflicts"]]
+        for x in X["conflicts"]:
+            det = f"（詳情：{x['manual_detail_zh']}）" if x.get("manual_detail_zh") else ""
+            cite = f" {x['slide_cite']}" if x.get("slide_cite") else ""
+            L.append(f"- 文獻 vs Robbins（{x.get('topic')}，p.{x.get('textbook_page') or '?'}）：Robbins「{x.get('robbins') or x.get('textbook')}」／文獻「{x.get('claim_zh') or x.get('paper')}」{cite}{det}")
     open(os.path.join(c["dir"], "facts", "facts.md"), "w", encoding="utf-8", newline="\n").write("\n".join(L) + "\n")
     print(f"R {len(R['facts'])}（重複 id {len(dup)}）、figures {len(R['figures'])}、tables {len(R['tables'])}、"
           f"X {len(X['claims'])}／剔除 {len(X['rejected'])}／衝突 {len(X['conflicts'])}；segments {len(R['segments'])}")

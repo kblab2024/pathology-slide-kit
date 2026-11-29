@@ -4,7 +4,9 @@
 
 | 檔案 | 做什麼 | 主要產出（都在教材庫） |
 |---|---|---|
-| `lecture-gather.js` | 教科書逐段抽事實（抽取 → 2 反駁 → 裁決）、國考題分類與選題（2 分類 → 查核選題）、文獻搜尋 → PubMed 查核 → 開放授權圖；三部分各自可關，設定在課程的 `gather.json` | `courses/<課>/facts/seg/S??_final.json`、`_archive/gather/exam/exam_candidates.json`、`_archive/gather/lit/*_verified.json`、`assets/images/文獻圖/` |
+| `lecture-gather.js` | 教科書逐段抽事實（抽取 → 2 反駁 → 裁決）、國考題分類與選題（2 分類 → 查核選題）、文獻深度搜尋（含投影片一句話與 600 字教師手冊深層細節）→ **預設 2 位正逆向獨立 PubMed／指引查核 → 裁決** → 開放授權圖；三部分各自可關，設定在課程的 `gather.json` | `courses/<課>/facts/seg/S??_final.json`、`_archive/gather/exam/exam_candidates.json`、`_archive/gather/lit/*_verified.json`、`assets/images/文獻圖/` |
+| `lecture-seed.js` | 階段 1 收尾（雙引擎接力）：撰寫先期教學動線與繪圖組織學構想種子 → 組織學與硬規則 23 紅線把關（共 2 代理；給教學取捨與自繪圖 Must-Show / Must-NOT-Draw 規格，嚴禁預寫逐張電報草稿句） | `courses/<課>/_archive/gemini_handoff/<deck>/design_seed_<deck>.md` |
+| `gemini_stage23.py` | Antigravity / Gemini `run_workflow` 專用階段 2–3 分步雙軌平行工作流：`D1` 藍圖完成後，`D2`（素雅無字母圖＋`debg_schematic.py` 去背）與 `D3→D4→D5`（各節撰寫 → Deep Rephrase → 600 字講台教師參考手冊 JSON）雙軌平行執行，最後由 `E` 輕量層組裝算圖與跑 `html_manual.py` | `outline_<deck>.json`、`sec*_polished.md`、`_archive/build/manual_<deck>.json`、成品 PPTX/PDF/HTML/教師參考手冊 HTML |
 | `lecture-blueprint.js` | 用語表＋3 個視角各寫一份完整藍圖 → 3 評審 → 綜合＋驗證 → 完整性批評 → 修訂 | `courses/<課>/glossary.md`、`_archive/blueprint/blueprint.json`、`diagrams.yaml`、`blueprint_summary.md` |
 | `lecture-write.js` | 每批（約 16 張）撰寫 → 事實／教師聲音／術語與密度 3 查核 → 修訂；最後全套連貫性編修 | `courses/<課>/_archive/written/batch_<k>.json`、`continuity_report.md` |
 | `lecture-review.js` | 成品 6 面向審查（事實、聲音、術語、版面 PNG、國考、圖）→ 每面向 2 反駁 → 1 位修正者改來源檔並重產 | `courses/<課>/_archive/review/round<N>/`、修改後的 pool.md 等來源檔 |
@@ -32,7 +34,8 @@
 
 | 工作流 | 必填 | 選填（預設） |
 |---|---|---|
-| lecture-gather | kit, materials, course | `gather`（直接給設定物件；預設讀 `<課>/gather.json`）、`gather_file`、`parts`（`["facts","exam","literature"]` 的子集）、`segments`（例 `["S01","S02"]`）、`topics`（文獻主題 id）、`refuters`、`lit_verifiers`（1＝一位 PubMed 查核，預設；2＝兩位獨立查核＋一位裁決，也可以在 gather.json 寫 `literature.verifiers`）、`effort`（抽取、裁決、文獻搜尋、國考分類與選題）、`effort_hard`（事實反駁者、文獻查核與文獻裁決；沒給＝`effort`）、`effort_light`（讀設定、下載題庫、找開放授權圖；沒給＝`effort`）、`done` |
+| lecture-gather | kit, materials, course | `gather`（直接給設定物件；預設讀 `<課>/gather.json`）、`gather_file`、`parts`（`["facts","exam","literature"]` 的子集）、`segments`（例 `["S01","S02"]`）、`topics`（文獻主題 id）、`refuters`、`lit_verifiers`（**2＝兩位獨立 PubMed／指引查核＋一位裁決，2026-11-29 起預設**；1＝單一查核省額度選項；也可在 gather.json 寫 `literature.verifiers`）、`effort`（抽取、裁決、文獻搜尋、國考分類與選題）、`effort_hard`（事實反駁者、文獻查核與文獻裁決；沒給＝`effort`）、`effort_light`（讀設定、下載題庫、找開放授權圖；沒給＝`effort`）、`done` |
+| lecture-seed | kit, materials, course | `deck`（`'main'`）、`handoff_dir`（預設 `<課>/_archive/gemini_handoff/<deck>`）、`effort`（`'xhigh'`：撰寫種子）、`effort_hard`（`'max'`：組織學與防錨定把關）、`done` |
 | lecture-blueprint | kit, materials, course | `deck`、`total`、`sections`、`per_section`（`[lo,hi]`）、`minutes`（40）、`quiz`（文字，例 `"10-15 in total, 3-5 per section"`）、`img_rate`（0.65）、`slug_prefix`（課程名）、`lenses`（`[{id, d}]`，預設 audience／textbook／teacher 三視角）、`judges`（3）、`out`、`corpus`（預設 `<materials>/corpus`）、`pages`（教科書頁圖資料夾，預設讀 course.yaml）、`teacher_notes`（老師對藍圖摘要的意見：檔案路徑或文字，修訂代理最優先套用；見「老師看過藍圖後修訂」）、`effort`、`done`；張數沒給就用 course.yaml `decks.<deck>` 的 target／sections／per_section |
 | lecture-write | kit, materials, course | `batches`（make_batches.py 的陣列）或 `batches_file`（預設 `<課>/_archive/written/batches.json`，由一個讀檔代理讀進來）、`blueprint`、`out`、`writer_brief`（預設 `style_evidence/writer_brief_<課>.md`，沒有就只用風格指南）、`pages`、`effort`、`done` |
 | lecture-review | kit, materials, course, pptx | `round`（1）、`deck`、`pngs`／`sheets`（沒給就先派一個代理跑 export_pdf.py 產圖）、`lenses`（6 面向的子集）、`refuters`、`out`、`writer_brief`（預設 `style_evidence/writer_brief_<課>.md`）、`pages`（教科書頁圖資料夾，預設讀 course.yaml）、`effort`、`done` |

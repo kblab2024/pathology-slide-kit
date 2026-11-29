@@ -42,7 +42,7 @@ cd "<kit>/scripts" && SLIDEKIT_MATERIALS="<materials>" PYTHONIOENCODING=utf-8 py
 | 任務 | 讀 |
 |---|---|
 | 接手一門正在做的課 | 該課 `_archive/handoff.md` → 該課 `CLAUDE.md` → `brief.md` → `course.yaml`（課程指引檔名叫 CLAUDE.md，內容對所有工具都適用，自己打開讀） |
-| 雙引擎協作做課（Claude 階段 0–1 研究 → Gemini 階段 2–3 分步撰寫／生圖／擴寫 ＋ Orchestrator 收尾） | `docs/雙引擎協作工作流.md` → `docs/多session做法.md` → 工具 `scripts/make_gemini_handoff.py`、`scripts/debg_schematic.py`、`workflows/gemini_stage23.py` |
+| 雙引擎協作做課（Claude 階段 0–1 研究＋`design_seed` 先期構想 → Gemini `D1–D5` 分步撰寫／生圖／擴寫／教師手冊 ＋ Orchestrator 收尾） | `docs/雙引擎協作工作流.md` → `templates/design_seed.template.md` → `docs/多session做法.md` → 工具 `workflows/lecture-seed.js`、`scripts/make_gemini_handoff.py`、`scripts/debg_schematic.py`、`workflows/gemini_stage23.py` |
 | 一門課分好幾個 session 做 | `docs/多session做法.md`（四個階段，一個階段一個 session）、範本 `templates/handoff.template.md` |
 | 做新教案 | `docs/SOP_新教案流程.md` → `style/guide/00_README.md` 任務 A → 該課的 `CLAUDE.md`、`brief.md`、`course.yaml` |
 | 在他的 deck 上改版、衍生給另一班 | `00_README.md` 任務 B → `30_結構/38_課別差異.md` |

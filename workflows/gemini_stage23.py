@@ -14,6 +14,7 @@
       ScriptPath="<kit>/workflows/gemini_stage23.py",
       Description="Build stage 2-3 deck and teacher manual via sharded Gemini agents (D1-D5 + E)",
       Args={"kit": "<kit>", "materials": "<materials>", "course": "<course>", "deck": "<deck>", "done": {}}
+      # 選用："models": {"d2": "<模型名稱>", "e": "<模型名稱>"}：個別步驟換模型（鍵 d1–d5、e；沒給的照預設）
   )
 """
 import json
@@ -30,6 +31,16 @@ HAS_SEED = os.path.exists(SEED_PATH)
 SEED_LINE = f"- Claude 先期教學與組織學繪圖構想種子：`{SEED_PATH}`\n" if HAS_SEED else ""
 DONE = dict(args.get("done") or {})
 DONE_OUT = f"{CD}/_archive/journals/gemini-stage23-{DECK}-done.json"
+
+# 各步驟用哪個模型可以由 args["models"] 指定（鍵：d1、d2、d3、d4、d5、e；值是 agent() 收的模型名稱）。
+# 沒給的步驟照預設：D1–D5 用 "inherit"（主力高強度模型），E 用 "flash"（輕快協調層）。
+# 醫學內文與教師手冊（D3、D4、D5）不要指定比主力高強度模型低的等級（AGENTS.md 硬規則 24）。
+MODELS = dict(args.get("models") or {})
+
+
+def model_for(step, default):
+    return MODELS.get(step) or default
+
 
 SCHEMA_STEP = {
     "type": "object",
@@ -74,7 +85,7 @@ bp_res = await run_labeled(
 - 同步將本講用到的 `diagrams` 寫入 `{CD}/course.yaml`、將 4–6 張真流程圖寫入 `{CD}/sources/{DECK}-flows.json`，並執行 `draw_flow.py` 確認零錯誤。
 完成後回傳 `{{"path": "{HDIR}/outline_{DECK}.json", "count": 總張數, "notes": "各節張數與待生圖數"}}`。""",
     role=f"Blueprint Architect ({DECK})",
-    model="inherit",
+    model=model_for("d1", "inherit"),
 )
 
 outline = json.load(open(bp_res["path"], encoding="utf-8"))
@@ -101,7 +112,7 @@ async def run_d2_track():
 4. 產出 `{CD}/成品/Runway重繪說明_{DECK}.md`。
 回傳 `{{"path": "{CD}/成品/Runway重繪說明_{DECK}.md", "count": {len(schems)}, "notes": "去背與標籤驗證結果"}}`。""",
         role=f"D2 Schematic Director ({DECK})",
-        model="inherit",
+        model=model_for("d2", "inherit"),
     )
 
 
@@ -123,7 +134,7 @@ def make_writer(sec):
 3. `flash`、`table3`、`diagram` 張的標題與上方引導句各控制在 **1 行內**；`stats` 頂行數字控制在 `<=6` 字元。
 將第 {sidx} 節完整素材池區塊寫入 `{out_p}`，回傳 `{{"path": "{out_p}", "count": 張數, "notes": "第 {sidx} 節初稿完成"}}`。""",
         role=f"D3 Sec {sidx} Writer",
-        model="inherit",
+        model=model_for("d3", "inherit"),
     )
 
 
@@ -140,7 +151,7 @@ def make_rephraser(sec):
 3. **版面防爆行**：確認專有名詞 `中文(English)` 無遺漏、`flash`/`table3`/`diagram` 引導句維持單行、單張字數在 `195` 字元內（太擠就拆成 `a/b` 雙張）。
 將定稿寫入 `{out_p}`，回傳 `{{"path": "{out_p}", "count": 張數, "notes": "第 {sidx} 節擴寫完成"}}`。""",
         role=f"D4 Sec {sidx} Rephraser",
-        model="inherit",
+        model=model_for("d4", "inherit"),
     )
 
 
@@ -165,7 +176,7 @@ def make_manual_writer(sec):
 3. **絕對禁止內部代號與改稿雜訊**：嚴禁出現 `S12-052` 這類事實帳代號、`refine 移下`、`移下投影片`、`revise:`、`fix:deck` 或 HTML 註解 `<!-- -->`。
 寫完並自行用 Python 驗證 JSON 合法、SVG XML 解析無誤且原文比例達標後，回傳 `{{"path": "{out_p}", "count": 張數, "notes": "第 {sidx} 節教師手冊完成"}}`。""",
         role=f"D5 Sec {sidx} Manual Author",
-        model="inherit",
+        model=model_for("d5", "inherit"),
     )
 
 
@@ -210,7 +221,7 @@ final_res = await run_labeled(
 3. 檢視縮圖拼板確認無壓邊或截字，更新 `{CD}/成品/參考資料_{DECK}.md` 與 `{CD}/成品/待教師裁決清單_{DECK}.md`。
 回傳 `{{"path": "{CD}/成品/教師參考手冊_{DECK}.html", "count": 1, "notes": "投影片與講台教師手冊全綠通過可交件"}}`。""",
     role=f"Build & Render Verifier ({DECK})",
-    model="flash",
+    model=model_for("e", "flash"),
 )
 
 log("Stage 2-3 (D1-D5 + E) sharded workflow complete:", final_res)

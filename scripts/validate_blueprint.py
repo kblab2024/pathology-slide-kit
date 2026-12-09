@@ -67,7 +67,7 @@ def main():
             warns.append(f"{s['slug']} pair 應有 2 張圖（現 {len(s.get('img') or [])}）")
         if s.get("type") not in ("title", "divider", "quiz"):
             content += 1
-            if s.get("img") or s.get("type") == "diagram":
+            if s.get("img"):          # 2026-12-09 起框架圖（diagram，矩陣）不算有圖（同 check_deck）
                 img += 1
     lo, hi = c.deck(deck).get("per_section", [0, 10 ** 6])
     for sec, n in per.items():
@@ -77,7 +77,8 @@ def main():
             warns.append(f"{sec} 估計 {mins[sec]:.0f} 分鐘，超過 40 分鐘目標")
     rate = img / content if content else 0
     if rate < c.sizes["img_rate_min"]:
-        warns.append(f"有圖率 {img}/{content}＝{rate:.0%} 低於 {c.sizes['img_rate_min']:.0%}")
+        warns.append(f"有圖率 {img}/{content}＝{rate:.0%} 低於 {c.sizes['img_rate_min']:.0%}（框架圖不算有圖；有圖率只是提醒，"
+                     "不要為了它把內容做成矩陣）")
     nq = sum(1 for s in B.get("slides", []) if s.get("type") == "quiz")
     for m in warns:
         print("[WARN]", m)

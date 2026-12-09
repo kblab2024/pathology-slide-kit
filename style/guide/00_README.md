@@ -149,7 +149,7 @@ related:
 | 50_檢查/52_交付前檢查清單.md | 無 | 0 | 交付前逐項檢查：規則 ID、門檻、腳本或人工 PNG |
 | 90_證據索引.md | 無 | 0 | 語料清單、傾印與比對腳本、統計來源、各面向原始證據位置、傾印缺欄位 |
 | （私人 repo）`style_evidence/guide_review/` | 無 | 0 | 2026-09-25 完整性與一致性審查紀錄，不在公開 kit（已處理項目見各檔修訂紀錄） |
-| ../rules.yaml | 同指南 ID | 153 條目 | 機器可讀規則：rules（77，style_check 與 check_written 讀）、other_checks（76，位置與格式檢查） |
+| ../rules.yaml | 同指南 ID | 158 條目 | 機器可讀規則：rules（82，style_check 與 check_written 讀；2026-12-09）、other_checks（76，位置與格式檢查） |
 
 ## 規則格式說明
 

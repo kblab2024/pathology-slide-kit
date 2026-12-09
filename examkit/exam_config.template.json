@@ -1,0 +1,59 @@
+{
+  "_說明": "出題的設定檔範本。複製到這一次出題的工作資料夾（repo 與雲端同步資料夾以外），改名 exam_config.json；sources/、items/、out/ 都會建在同一個資料夾。下面的值都是示意：pptx、pdf 換成學生拿到的那一份講義（教師的定稿），星星與不出的頁從那一講的上課畫記備忘抄（備忘的位置寫在 memo）。題目考前保密：這個資料夾不進 git、不放雲端、不交給別的工具。",
+  "order": ["lec1", "lec2"],
+  "aud": {
+    "B2": {"name": "中乙＋後中", "easy_min_ratio": 0.67, "clin_max": 2, "neg_max": 2, "stem_direct": 40, "stem_clin": 60, "no_tcm": true},
+    "C": {"name": "牙醫", "easy_min_ratio": 0.70, "clin_max": 2, "neg_max": 2, "stem_direct": 40, "stem_clin": 60, "no_tcm": false},
+    "A": {"name": "醫學", "easy_min_ratio": 0.60, "clin_max": 3, "neg_max": 2, "stem_direct": 45, "stem_clin": 70, "no_tcm": false}
+  },
+  "lectures": {
+    "lec1": {
+      "name": "第一講的講題",
+      "date": "2026-11-23",
+      "aud": "B2",
+      "exam": "期末考",
+      "course": "<課程資料夾名，備查>",
+      "deck": "<deck，備查>",
+      "pptx": "<學生拿到的那一份 PPTX 的絕對路徑>",
+      "pdf": "<同一份的 PDF（對照檔的縮圖從這裡算）>",
+      "n_main": 9,
+      "n_b": 9,
+      "n_backup": 0,
+      "memo": "<上課畫記備忘的路徑（有的講才有）>",
+      "memo_status": "教師還沒回備忘的問題時寫這裡（例：照備忘的預設：口頭說不著重的頁比照叉叉）",
+      "stars": [
+        {"id": "lec1-s1", "pages": [18], "what": "這顆星講的是什麼（一句話）", "quotes": ["星星那裡印的字（至少一句要出現在某一題引用的原句裡）"]}
+      ],
+      "no_pages": {"34": "口頭說講過就好", "35": "為了完整才放的表"},
+      "no_quotes": ["教師說不出、或定稿印錯的那一句（照講義的字抄）"],
+      "ban": ["題幹與選項都不可以出現的詞"],
+      "notes": "這一講另外要注意的事（例：講義某一頁的英文印錯，題目照教師上課更正的寫法）"
+    },
+    "lec2": {
+      "name": "別的老師的講（只有 PDF）",
+      "date": "2026-11-16",
+      "aud": "B2",
+      "exam": "期末考",
+      "from_pdf": true,
+      "pdf": "<那一份講義的 PDF>",
+      "n_main": 4,
+      "n_b": 4,
+      "stars": [],
+      "no_pages": {},
+      "memo_status": "別的老師的講沒有星星：出定義、病原、好發年齡、最常見的那一級，用詞照那份講義"
+    }
+  },
+  "papers": {
+    "finalA": {
+      "title": "期末考_A卷",
+      "folder": "期末考草稿",
+      "prefix": "期末考試_A卷",
+      "subject": "病理學",
+      "time": "50分鐘",
+      "class": ["<班級>"],
+      "paper": "A",
+      "sections": [["lec2", "別的老師的講（日期）"], ["lec1", "第一講的講題（日期）"]],
+      "machine_star_lectures": []
+    }
+  }
+}

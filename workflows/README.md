@@ -1,25 +1,31 @@
 # workflows/：多代理工作流
 
-用 Claude Code 的 Workflow 工具執行；沒有 Workflow 工具的工具照 `AGENTS.md` 第 4.0 節與 `docs/跨工具做法.md` 做同樣的角色。六支通用工作流都吃同一組參數 `{kit, materials, course, ...}`，路徑全部由參數組出來，腳本裡沒有任何本機路徑，所以同一支腳本在 Windows、Mac 本機與雲端 session（Ubuntu）都能跑。每個代理的模型與強度、反駁與複查的上限、開跑前的報價，照本檔「角色與強度」「反駁與複查的上限」「代理數與費用」與 `AGENTS.md` 硬規則 8、10、16。
+用 Claude Code 的 Workflow 工具執行；沒有 Workflow 工具的工具照 `AGENTS.md` 第 4.0 節與 `docs/跨工具做法.md` 做同樣的角色。2026-09 起的六支通用工作流（lecture-gather、lecture-blueprint、lecture-write、lecture-review、style-mining、style-guide）與 2026-12-09 加的雙引擎四支（lecture-outline、lecture-verify、lab-handout-outline、lab-handout-verify）都吃同一組參數 `{kit, materials, course, ...}`（出考題的 exam-items 吃 `{kit, work, lectures}`），路徑全部由參數組出來，腳本裡沒有任何本機路徑，所以同一支腳本在 Windows、Mac 本機與雲端 session（Ubuntu）都能跑。每個代理的模型與強度、反駁與複查的上限、開跑前的報價，照本檔「角色與強度」「反駁與複查的上限」「代理數與費用」與 `AGENTS.md` 硬規則 8、10、16。
 
 | 檔案 | 做什麼 | 主要產出（都在教材庫） |
 |---|---|---|
 | `lecture-gather.js` | 教科書逐段抽事實（抽取 → 2 反駁 → 裁決）、國考題分類與選題（2 分類 → 查核選題）、文獻深度搜尋（含投影片一句話與 600 字教師手冊深層細節）→ **預設 2 位正逆向獨立 PubMed／指引查核 → 裁決** → 開放授權圖；三部分各自可關，設定在課程的 `gather.json` | `courses/<課>/facts/seg/S??_final.json`、`_archive/gather/exam/exam_candidates.json`、`_archive/gather/lit/*_verified.json`、`assets/images/文獻圖/` |
-| `lecture-seed.js` | 階段 1 收尾（雙引擎接力）：撰寫先期教學動線與繪圖組織學構想種子 → 組織學與硬規則 23 紅線把關（共 2 代理；給教學取捨與自繪圖 Must-Show / Must-NOT-Draw 規格，嚴禁預寫逐張電報草稿句） | `courses/<課>/_archive/gemini_handoff/<deck>/design_seed_<deck>.md` |
-| `gemini_stage23.py` | Antigravity / Gemini `run_workflow` 專用階段 2–3 分步雙軌平行工作流：`D1` 藍圖完成後，`D2`（素雅無字母圖＋`debg_schematic.py` 去背）與 `D3→D4→D5`（各節撰寫 → Deep Rephrase → 600 字講台教師參考手冊 JSON）雙軌平行執行，最後由 `E` 輕量層組裝算圖與跑 `html_manual.py` | `outline_<deck>.json`、`sec*_polished.md`、`_archive/build/manual_<deck>.json`、成品 PPTX/PDF/HTML/教師參考手冊 HTML |
+| `lecture-outline.js` | 雙引擎做一講大堂課的前半（另一個引擎寫句子以前）：講述大綱 → 大綱複查 → 每節的寫作單 ∥ 整講的要圖單 → 打包（`fill_cells.py --skeleton --write` 做流程圖與矩陣規格的骨架、`make_gemini_handoff.py`、掃英文原句到 0、往來紀錄的第一筆）。張序與流程圖、矩陣的結構由我們排，句子與格子裡的字不由我們寫。代理數 N＋4（N＝節數；三節 7 個） | `courses/<課>/_archive/gemini_handoff/<deck>/`：`講述大綱_<deck>.md`、`outline_<deck>.json`、`寫作單_<deck>_sec<N>.md`、`要圖單_<deck>.md`、`事實摘要/`、`往來紀錄_<deck>.md`；規格的骨架在 `_archive/build/flow_<deck>_sec<N>.json` 與 `_archive/build/diagrams_<deck>/`；我們的紀錄在 `_archive/outline_<deck>/`（`facts_slim/`、`line_budget.md`、`outline_review.md`、`pack_summary.md`） |
+| `lecture-verify.js` | 雙引擎做一講大堂課的後半（它交回 `sec<N>_written.md` 以後）：每節 事實查核（含 `sec<N>_cells.md` 的格子）→ 修訂（只改錯的字；`fill_cells.py` 把格子的字填進規格；放不下拆張、句子照搬；跑 check_written、fit_lines、dry_build）→ 整講通讀 → 複查 → 教師版清單、退件單與往來紀錄。代理數 2N＋3（三節 9 個）；`self_write` 點名的節每節多一個代寫 | `_archive/verify_<deck>/`：`sec<N>_checked.md`、`sec<N>_cells_checked.md`（我們核對過的版本；它的原檔不改）、`fact_sec<N>.md`、`revise_sec<N>.md`、`fill_cells_sec<N>.md`、`通讀_<deck>.md`、`退回清單_<deck>.md`、`recheck.md`、`教師版清單_<deck>.md`；交接資料夾的 `退件_<deck>_第<N>趟.md`、`往來紀錄_<deck>.md` |
+| `lab-handout-outline.js` | 實驗講義的前半：看片的講述大綱（頁序一路看下去不回頭、串起各例的線、對照頁在截圖前面）→ 大綱複查 → 每片的寫作單 ∥ 要圖單 → 打包。代理數 S＋4（S＝寫作單的份數；三片 7 個） | 交接資料夾的 `outline_<deck>.json`（`check_cases_lab.py` 查的張單格式）、`講述大綱_<deck>.md`、`寫作單_<deck>_<例+例>.md`、`要圖單_<deck>.md`、`給另一個引擎_第一趟_<deck>.md` |
+| `lab-handout-verify.js` | 實驗講義的後半（它交回 `_archive/written/cases_raw/<ID>.json` 以後）：每片 對截圖與看圖事實單（只改錯的字，寫成 `cases/`；check_cases_lab 到 RED 0）→ 通讀 → 複查（`recheck: false` 可以省）→ 清單與往來紀錄。代理數 S＋3（三片 6 個） | `_archive/written/cases/<ID>.json`、`_archive/verify_<deck>/`、交接資料夾的退件單與往來紀錄 |
+| `lecture-seed.js` | **2026-12-09 起停用**（留著不刪）。原來是階段 1 收尾寫先期構想種子（2 代理），張序交給另一個引擎從種子排；2026-12-03 照那樣做的兩份講義教師說講不下去。現在張序由我們排成講述大綱：用 `lecture-outline.js`（`docs/雙引擎協作工作流.md` 第 9 節） | （舊）`courses/<課>/_archive/gemini_handoff/<deck>/design_seed_<deck>.md` |
+| `gemini_stage23.py` | 另一個引擎（Antigravity／Gemini）那一邊的分步工作流（`run_workflow` 專用；不是 Claude Code 的 Workflow 腳本）。2026-12-09 版：第一趟＝照要圖單畫母圖 ∥ 每一節照寫作單寫句子（流程圖與矩陣格子裡的字另寫 `sec<N>_cells.md`）→ 換一雙眼睛順稿，最後寫回條（3 節的講 8 個代理；`算圖/` 已有上一版的算圖時多 1 個檢討視覺設計）；第二趟（教師說這一版可以用以後）＝每一節寫教師參考手冊的 JSON ∥ 檢討視覺設計，最後寫回條（3 節的講 5 個）。檢討視覺設計每一次附 2–3 個新點子（描述＋生成的樣張圖，存 `design_ideas/`）。它自己排張序（原 D1）與最後組裝交件（原 E）的兩步停用、留著不刪。參數檔由 `scripts/make_gemini_handoff.py` 寫在交接資料夾 | `courses/<課>/_archive/gemini_handoff/<deck>/`：`sec<N>_written.md`、`sec<N>_cells.md`、`回條_<deck>_第<N>趟.md`、`manual_sec<N>.json`、`視覺設計檢討_<deck>.md`、`design_ideas/`；母圖照要圖單寫的位置 |
 | `lecture-blueprint.js` | 用語表＋3 個視角各寫一份完整藍圖 → 3 評審 → 綜合＋驗證 → 完整性批評 → 修訂 | `courses/<課>/glossary.md`、`_archive/blueprint/blueprint.json`、`diagrams.yaml`、`blueprint_summary.md` |
 | `lecture-write.js` | 每批（約 16 張）撰寫 → 事實／教師聲音／術語與密度 3 查核 → 修訂；最後全套連貫性編修 | `courses/<課>/_archive/written/batch_<k>.json`、`continuity_report.md` |
 | `lecture-review.js` | 成品 6 面向審查（事實、聲音、術語、版面 PNG、國考、圖）→ 每面向 2 反駁 → 1 位修正者改來源檔並重產 | `courses/<課>/_archive/review/round<N>/`、修改後的 pool.md 等來源檔 |
 | `style-mining.js` | 從語料（他的 deck 傾印＋改稿對照）挖風格規則：每面向 1 挖掘 → 2 反駁 → 1 修訂（預設 22 面向）；給 course 時再寫該課撰寫 brief | `style_evidence/mining/<面向>_final.json/.md`、`style_evidence/writer_brief_<課>.md` |
 | `style-guide.js` | 由挖掘結果寫公開的風格指南：每檔撰寫 → 一致性＋完整性批評 → 逐檔修訂 → 索引、檢查清單、`style/rules.yaml` | 工具包 `style/guide/`、`style/rules.yaml`；批評紀錄在 `style_evidence/guide_review/` |
 | `tcm-fusion-research.js` | 中醫系講義（硬規則 19）：方劑（含組成藥）↔ 證型 ↔ 西醫病理三方對照，每個主題研究 → 查核；組報告 → 完整性批評 → 修訂；少而精的融合對照表（含照症狀想像的病↔證）→ 融合查核；詳細的教師手冊（`docs/中醫系講義流程.md`） | `courses/<課>/_archive/research/<主題>_<日期>/`：深度研究報告、`fuse_<deck>.json`（給 `scripts/fuse_prepare.py`）、教師手冊 |
+| `exam-items.js` | 出考題（`../examkit/`；考題全部在我們這一邊出，雙引擎的分工只管投影片）：每講 出題 → 申覆 → 修訂，最後全部的題一起語言通讀；每一題的題幹與每一個選項都用 `examkit/check_items.py` 對講義的文字層。只寫題目檔，不排卷、不放雲端。代理數 3 × 講數 ＋ 1 | 出題的工作資料夾（repo 與雲端同步資料夾以外；題目考前保密）的 `items/<講>.json`、`out/`（考點表、申覆、修訂、通讀的紀錄） |
 
 其他檔案：
 - `tools/done_from_journal.py`：從執行紀錄重建 DONE 表（見「續跑」）。
 - `tools/wf_check_mac.js`：沒有 node 的 Mac 用這支代替 check_workflows.js：`osascript -l JavaScript workflows/tools/wf_check_mac.js <腳本.js> <args.json> [load_mock.json]`。用 macOS 內建的 JavaScriptCore 查語法，再用假代理空跑，印出代理數、每個代理的 `label|model|effort|phase`、各強度的代理數 `effort_counts` 與各模型各強度的代理數 `model_counts`（報價用），不是 opus 的列在 `not_opus`、沒寫 effort 的列在 `no_effort`（兩個都要是空的；教師選了「角色與模型」的例外時，`not_opus` 要和報價的角色一致）。有讀設定代理（`load:*`）的工作流，第三個參數給它要回傳的內容。印出的 `agents` 就是報價用的代理數上限。`\r` 另外用 grep 查（2026-10-30 起印 effort；以前要用 grep 查 effort）。
-- `tools/check_workflows.js`：改完腳本後跑 `node workflows/tools/check_workflows.js`，檢查 CR 字元、禁用字、本機絕對路徑、meta 是否為純字面值、語法（照 Workflow 執行環境包起來編譯），並用假代理把每支工作流空跑一遍、核對代理數。
+- `tools/agent_costs.py`：從工作流的本機紀錄（`journal.jsonl`＋`agent-<id>.jsonl`）估每個代理的牌價金額與起訖時間（給報價與跑完的心得；偏低，不是帳單）。`python workflows/tools/agent_costs.py <run 資料夾> [<run 資料夾> …] [--prices <價目.json>] [--md <表.md>]`。
+- `tools/check_workflows.js`：改完腳本後跑 `node workflows/tools/check_workflows.js`，檢查 CR 字元、禁用字、本機絕對路徑、meta 是否為純字面值、語法（照 Workflow 執行環境包起來編譯），並用假代理把每支工作流空跑一遍、核對代理數。2026-12-09 加的五支（lecture-outline、lecture-verify、lab-handout-outline、lab-handout-verify、exam-items）靜態檢查會自動涵蓋，空跑的案例還沒有加進這支（待辦；加的時候代理數照上表的公式）；這五支目前用 `wf_check_mac.js` 空跑過。
 - `reference/`：2026-09 免疫課程的三支原版腳本（已去除本機路徑），只供對照；新課程用上面的通用版。
-- 範本在 `../templates/`：`course.template.yaml`、`brief.template.md`、`gather.template.json`、`course.CLAUDE.template.md`、`handoff.template.md`、`blueprint.schema.json`、`written.schema.json`。
+- 範本在 `../templates/`：`course.template.yaml`、`brief.template.md`、`gather.template.json`、`course.CLAUDE.template.md`、`handoff.template.md`、`blueprint.schema.json`、`written.schema.json`；雙引擎的四份範本 `lecture_outline.template.md`（講述大綱）、`figure_request.template.md`（要圖單）、`writing_order.template.md`（寫作單）、`exchange_log.template.md`（往來紀錄），與講述大綱機器讀的格式 `lecture_outline.schema.json`（blueprint.schema.json 的超集：point、bridge、budget、figures、not_on_slides…）。`design_seed.template.md` 已經停用，只留一頁指向。
 
 ## 共通規則
 - **用 Claude 時所有代理一律 `model: 'opus'`**，寫死在每支腳本的代理呼叫裡；反駁與複查也一樣。其他公司的工具照 `AGENTS.md` 硬規則 8。教師當次選定的例外見「角色與模型」。
@@ -28,14 +34,19 @@
 - **風格指南與國考題庫在工具包**（`style/guide/`、`question_banks/<題庫>/`）；**課程檔、教科書頁圖、語料、風格證據在教材庫**。
 - 每個代理把成果**寫成檔案**，回傳 `{path, count, notes}`。
 - **額度保護**：任何代理回傳 null（多半是額度用完或被略過）就停止派新代理，log 會出現 `ABORT`，之後用 DONE 表續跑。
-- **共用選項**：`effort`（一個值套到這支工作流的每個代理；**一定要給**，例 `"xhigh"`：不給就繼承主 session 當時的強度，2026-10-14 實測繼承到 medium；lecture-gather 另收 `effort_hard`、`effort_light` 分角色，其他五支還不能分角色，見「角色與強度」）、`done`（DONE 表）。gather、review、mining 另有 `refuters`（預設 2，照 2 位用；只有審查的非事實面向可以另跑一次設 1，見「反駁與複查的上限」第 1 條）。
+- **共用選項**：`effort`（一個值套到這支工作流的每個代理；**一定要給**，例 `"xhigh"`：不給就繼承主 session 當時的強度，2026-10-14 實測繼承到 medium；lecture-gather 另收 `effort_hard`、`effort_light` 分角色，其他五支還不能分角色，見「角色與強度」）、`done`（DONE 表）。gather、review、mining 另有 `refuters`（預設 2，照 2 位用；只有審查的非事實面向可以另跑一次設 1，見「反駁與複查的上限」第 1 條）。**2026-12-09 加的五支（lecture-outline、lecture-verify、lab-handout-outline、lab-handout-verify、exam-items）不一樣**：每個角色的強度與模型在腳本裡有寫死的預設值，`effort`、`models` 是物件（鍵見下表），沒給的角色照預設，不會繼承 session 的強度。
 
 ## 各工作流的參數
 
 | 工作流 | 必填 | 選填（預設） |
 |---|---|---|
 | lecture-gather | kit, materials, course | `gather`（直接給設定物件；預設讀 `<課>/gather.json`）、`gather_file`、`parts`（`["facts","exam","literature"]` 的子集）、`segments`（例 `["S01","S02"]`）、`topics`（文獻主題 id）、`refuters`、`lit_verifiers`（**2＝兩位獨立 PubMed／指引查核＋一位裁決，2026-11-29 起預設**；1＝單一查核省額度選項；也可在 gather.json 寫 `literature.verifiers`）、`effort`（抽取、裁決、文獻搜尋、國考分類與選題）、`effort_hard`（事實反駁者、文獻查核與文獻裁決；沒給＝`effort`）、`effort_light`（讀設定、下載題庫、找開放授權圖；沒給＝`effort`）、`done` |
-| lecture-seed | kit, materials, course | `deck`（`'main'`）、`handoff_dir`（預設 `<課>/_archive/gemini_handoff/<deck>`）、`effort`（`'xhigh'`：撰寫種子）、`effort_hard`（`'max'`：組織學與防錨定把關）、`done` |
+| lecture-seed（2026-12-09 起停用） | kit, materials, course | `deck`（`'main'`）、`handoff_dir`（預設 `<課>/_archive/gemini_handoff/<deck>`）、`effort`（`'xhigh'`：撰寫種子）、`effort_hard`（`'max'`：組織學與防錨定把關）、`done` |
+| lecture-outline | kit, materials, course, deck | `sections`（`[{n, title, segs}]`；沒給照 `n_sections`，預設 3）、`spec`（這一講的講法規格）、`transcripts`（逐頁逐字稿；只給我們這一邊的大綱與複查讀，不抄進任何檔、不交給另一個引擎）、`refs`（`[{path, why}]`）、`handoff_dir`、`out`、`max_slides`（110；三小時的課給 150）、`python`、`effort`（物件；鍵 outline、review、order、figs、pack；預設 max、max、xhigh、xhigh、high）、`models`（同鍵；預設全部 opus；主 session 用高一級的模型時 outline 可以換高一級、強度 high）、`done` |
+| lecture-verify | kit, materials, course, deck | `sections`／`n_sections`、`trip`（1）、`round`（1；2＝退件後它再交回的那一次，只看退件點名與它改過的張）、`self_write`（`{sections: [節號], reason}`；預設不代寫）、`handoff_dir`、`out`、`max_slides`、`python`、`effort`（鍵 write、fact、revise、voice、recheck、report；預設 xhigh、xhigh、xhigh、xhigh、max、high）、`models`（同鍵；voice 可以換高一級）、`done` |
+| lab-handout-outline | kit, materials, course, deck, shards（`[[例…], …]`，寫作單怎麼分） | `config`（骨架；預設 `_archive/build/deck_<deck>.json`）、`spec`、`transcripts`、`refs`、`handoff_dir`、`out`、`python`、`effort`／`models`（鍵同 lecture-outline）、`done` |
+| lab-handout-verify | kit, materials, course, deck, shards | `config`、`trip`、`round`、`recheck`（true）、`self_write`（`{cases: [例], reason}`）、`handoff_dir`、`out`、`python`、`effort`／`models`（鍵 write、check、voice、recheck、report；預設 xhigh、xhigh、xhigh、xhigh、high）、`done` |
+| exam-items | kit, work（工作資料夾，裡面有 `exam_config.json`）, lectures（`[{key, name, aud, n_main, n_b?, n_backup?, memo?, old?, extra?}]`） | `materials`、`python`、`voice_samples`（句子的範本檔）、`effort`／`models`（鍵 write、appeal、revise、voice；預設 xhigh、opus；主 session 用高一級的模型時 voice 可以換高一級）、`done` |
 | lecture-blueprint | kit, materials, course | `deck`、`total`、`sections`、`per_section`（`[lo,hi]`）、`minutes`（40）、`quiz`（文字，例 `"10-15 in total, 3-5 per section"`）、`img_rate`（0.65）、`slug_prefix`（課程名）、`lenses`（`[{id, d}]`，預設 audience／textbook／teacher 三視角）、`judges`（3）、`out`、`corpus`（預設 `<materials>/corpus`）、`pages`（教科書頁圖資料夾，預設讀 course.yaml）、`teacher_notes`（老師對藍圖摘要的意見：檔案路徑或文字，修訂代理最優先套用；見「老師看過藍圖後修訂」）、`effort`、`done`；張數沒給就用 course.yaml `decks.<deck>` 的 target／sections／per_section |
 | lecture-write | kit, materials, course | `batches`（make_batches.py 的陣列）或 `batches_file`（預設 `<課>/_archive/written/batches.json`，由一個讀檔代理讀進來）、`blueprint`、`out`、`writer_brief`（預設 `style_evidence/writer_brief_<課>.md`，沒有就只用風格指南）、`pages`、`effort`、`done` |
 | lecture-review | kit, materials, course, pptx | `round`（1）、`deck`、`pngs`／`sheets`（沒給就先派一個代理跑 export_pdf.py 產圖）、`lenses`（6 面向的子集）、`refuters`、`out`、`writer_brief`（預設 `style_evidence/writer_brief_<課>.md`）、`pages`（教科書頁圖資料夾，預設讀 course.yaml）、`effort`、`done` |
@@ -86,6 +97,8 @@ Workflow({scriptPath: "/home/user/pathology-slide-kit/workflows/lecture-gather.j
 | 2 初稿 | 大綱；大綱批評；事實批評；事實反駁 ×2；第一輪事實複查；全套完整性批評 | 大綱修訂；撰寫；口吻批評；國考與指引批評；修訂；套用修正；跨批修正 | 用字與中英批評；版面批評；國考與指引反駁 ×2；版面與用字複查；第二輪事實複查；用字審查 |
 | 3 充實 | 充實規劃；規劃的深度批評；事實批評；事實反駁 ×2；事實複查；全套檢查 | 規劃的連貫批評；規劃修訂；改寫；連貫與深度批評；修訂；套用修正；跨批修正 | 版面與口吻批評（充實腳本把版面、口吻、中英與試產量字合成一個 form 批評，以試產 PPTX 量字為主，所以用 high）；用字審查 |
 | 審查（交草稿前） | 事實面向與它的反駁者；修正查核；完整性批評 | 國考、口吻、版面（要看 PNG）、圖片面向；修正 | 中英對照面向；非事實面向的反駁者 |
+| 雙引擎的課（`lecture-outline.js`、`lecture-verify.js`；實驗講義的兩支同；腳本寫死的預設，2026-12-09） | 講述大綱；大綱複查；通讀後的複查（實驗講義的複查是 xhigh） | 每節的寫作單；要圖單；每節的事實查核（事實帳先瘦身成精簡檔，2026-12-03 實測降一級沒有漏查）；修訂（只改錯的字、拆張）；整講通讀；代寫（預設沒有） | 打包；教師版清單與往來紀錄 |
+| 出考題（`exam-items.js`） | | 出題；申覆；修訂；語言通讀 | |
 
 **依據**（uro-a3 初稿 57 個代理；2026-10-14 從 journal 與代理紀錄統計）：
 - 實際強度：xhigh 30 個、max 27 個，沒有 high。教師原本以為那次是用 high 跑的；看了紀錄後選擇照實記（一般 xhigh、查證 max），再採用上表把機械性的角色降到 high。
@@ -98,7 +111,7 @@ Workflow({scriptPath: "/home/user/pathology-slide-kit/workflows/lecture-gather.j
 
 **程式現況**：
 - lecture-gather（2026-10-30 起）分角色：`effort` 給抽取、裁決、文獻搜尋、國考分類與選題，`effort_hard` 給事實反駁者（`robbins:review*`）、文獻查核（`lit:verify*`）與文獻裁決（`lit:adjudicate:*`），`effort_light` 給讀設定、下載題庫、找開放授權圖。文獻要嚴謹時（rs-a1 教師 2026-10-30「文獻要嚴謹」）給 `lit_verifiers: 2`：每題兩位獨立查核、一位裁決，和教科書事實的反駁結構一樣；gather.json 的 `literature.criteria` 寫來源規則，`literature.keep_conflicts: true` 讓和教科書不同的地方也完整引用、查核（投影片要並列時用）。照上表研究列給 `{"effort": "xhigh", "effort_hard": "max", "effort_light": "high"}`；只給 `effort` 時全部用同一級（舊寫法，和 uro-a3 研究一樣整支 xhigh）。第一次照表跑時，報價要和 uro-a3 研究（整支 xhigh）對照，寫出反駁與查核升到 max 多出來的費用。
-- 其他五支通用工作流只吃一個 `args.effort` 套到全部代理（`const EFFORT = A0.effort || null`），還不能分角色；叫它們時一定要給 effort。分角色做好之前的過渡做法（2026-10-14 整理文件時定的預設，待教師確認）：
+- 2026-09 的其他五支通用工作流（lecture-blueprint、lecture-write、lecture-review、style-mining、style-guide）只吃一個 `args.effort` 套到全部代理（`const EFFORT = A0.effort || null`），還不能分角色；叫它們時一定要給 effort。2026-12-09 加的五支（lecture-outline、lecture-verify、lab-handout-outline、lab-handout-verify、exam-items）每個 `agent()` 都明寫模型與強度，預設照上表最後兩列，`effort`／`models` 物件可以逐角色改。分角色做好之前的過渡做法（2026-10-14 整理文件時定的預設，待教師確認）：
 - lecture-review 用 `lenses` 分兩次：`["facts"]` 給 max，其他面向給 xhigh（兩次的 `out` 用不同資料夾，第二次用第一次修正後重算的 PNG）。
 - 拆不開的（lecture-blueprint、lecture-write、style-mining、style-guide）整支給 `"xhigh"`。
 - 報價時寫明哪些角色比上表高或低一級。
@@ -111,18 +124,18 @@ Workflow({scriptPath: "/home/user/pathology-slide-kit/workflows/lecture-gather.j
 
 主 session 決定時用的判準：
 1. 一個代理的判斷會傳到整講的，用高一級的模型：上游的規劃（大綱）、最後的整體把關（要同時記住各批的內容，找重複、缺口、前後不一）。
-2. 教師最在意、照檢查表做也過不了關的，用高一級的模型：句子像不像他寫的（`docs/教師偏好與決策.md` 第 4 節 2026-11-12 的文法十點）。
+2. 教師最在意、照檢查表做也過不了關的，用高一級的模型：句子像不像他寫的（`docs/教師偏好與決策.md` 第 4 節 2026-11-12 的文法十點）。2026-12-09 起投影片的句子由另一個引擎先寫，這一條只剩句子全部由我們寫的課才用得到；雙引擎的課，照檢查表過不了關的是「整講講不講得下去」，由整講通讀把關。
 3. 一次只看一批、有事實帳或檢查表可對、數量多的，用 opus：撰寫、各面向批評、反駁、複查、修訂、套用修正。反駁與複查不換更貴的模型，是教師採用的上限（硬規則 8）。
-4. 高一級的角色每講（每套）只放三四個代理；報價時逐個列出來。
+4. 高一級的角色每講（每套）只放三四個代理（2026-12-09 起沒有文法改寫的角色，雙引擎的課通常兩三個：講述大綱、整講通讀；硬規則 8）；報價時逐個列出來。
 
-目前的分法（2026-11-12；教師看過呼吸第一講的結果後再調）：
+目前的分法（2026-11-12；教師看過呼吸第一講的結果後再調；2026-12-09 句子改由另一個引擎先寫以後，第三列的文法改寫不再有，前兩列在雙引擎的課對到「講述大綱」與「整講通讀」）：
 
 | 角色 | 模型 | 理由 |
 |---|---|---|
 | 各講（各套）的大綱；階段 3 把教師的評語拆成各批的改寫指示（這一步通常是主 session 自己做） | 比 opus 高一級的模型，強度 high | 只跑一次；規劃錯了每一批都跟著錯 |
 | 各講的整體把關：階段 2 的完整性批評、階段 3 改寫後的全套檢查 | 比 opus 高一級的模型，強度 high | 看的是整講的深度、統整、連貫與張數 |
-| 各講的文法改寫：撰寫、修訂都做完後整講做一次，輸出改寫表，由程式套用、試排；有照片的張字數不能比原來多 | 比 opus 高一級的模型，強度 high | 兩門課都是口吻查核做完後，教師仍說文法不是他的，整套照十點重寫才交得出去；放進工作流，主 session 只抽看 |
-| 其餘全部（撰寫、修訂、各面向批評、反駁、複查、套用修正、用字審查、版面試排） | opus，強度照「角色與強度」 | 量大；事實有事實帳與頁圖撐著 |
+| 各講的文法改寫：撰寫、修訂都做完後整講做一次，輸出改寫表，由程式套用、試排；有照片的張字數不能比原來多。**2026-12-09 起不再有這個角色**（句子由另一個引擎照寫作單先寫，我們只核對、不改寫；硬規則 17）；不走雙引擎、句子全部由我們寫的課才用 | 比 opus 高一級的模型，強度 high | 兩門課都是口吻查核做完後，教師仍說文法不是他的，整套照十點重寫才交得出去；放進工作流，主 session 只抽看 |
+| 其餘全部（撰寫、修訂、各面向批評、反駁、複查、套用修正、用字審查、版面試排；雙引擎的課是大綱複查、要圖單與寫作單、每節的事實查核與修訂、通讀後的複查、教師版清單） | opus，強度照「角色與強度」 | 量大；事實有事實帳與頁圖撐著 |
 
 - 腳本的寫法：每個角色的模型由 args 給（例：`models: {default: "opus", outline: "<高一級的模型>", complete: "<高一級的模型>"}`），沒給的角色一律 opus；用高一級模型的角色另給一個強度參數（預設 high：該模型建議從 high 起，更高的強度收益不穩）。反駁與複查的 `agent()` 不讀 `models`，寫死 opus。範本：私人 repo `courses/rs-a1/_archive/journals/rs-write.js`。
 - 空跑：`wf_check_mac.js` 印 `model_counts`（模型 × 強度）與 `not_opus`（不是 opus 的代理）；`not_opus` 要和報價的角色一致，沒有選例外時要是空的。
@@ -130,17 +143,25 @@ Workflow({scriptPath: "/home/user/pathology-slide-kit/workflows/lecture-gather.j
 - 把代理數換成週用量的估法（本機 usage 紀錄的牌價換算對教師貼過的用量點），做法與各角色的單價記在私人 repo `courses/rs-a1/_archive/handoff.md`「用量的校準」；方案或牌價變了要重做。
 - 高一級的模型可能有較嚴的內容過濾（感染等主題）：代理回傳 null 時先看輸出檔，必要時把那個角色改回 opus，只重跑那一個。
 
-## 句子最後由 Gemini 重寫（2026-11-21 起）對工作流的影響
+## 句子由另一個引擎先寫（2026-12-09 起）對工作流的影響
 
-- 每一講定稿前，投影片上的字要請 Gemini 用它自己的話重寫（`AGENTS.md` 硬規則 17、SOP 第 9b 步）。這一步不在工作流裡、不用代理：出包與套回是 `scripts/rewrite_pack.py`，回覆的逐張對意思由主 session 做。報價不必算它。
-- 撰寫與充實工作流裡管句子長相的角色（「老師語氣與 LLM 語」的批評、整講的文法改寫）改出來的句子，之後會被整張重寫。**這些角色可不可以省，教師還沒說。** 在他說之前腳本照舊，但報價時另外列出「省掉文法改寫與語氣批評的話，少幾個代理、少多少」，讓他一起決定。事實、術語、版面、連貫的角色不受影響：Gemini 讀的是我們的草稿，草稿講錯或講不清楚，它也跟著錯。
-- 充實之後若還要跑審查，voice 面向不必跑：句子之後會整張重寫（硬規則 16「不重複審查」）。
-- 教師對某一講的回答只管那一講（2026-11-21「但不當成凡例」）：連接詞、標題、並陳句每一講都列出來問，不因為上一講的回答去改腳本裡的規則。
+- 教師 2026-11-21 起要 Gemini 的文法（那時是我們寫完、他自己把重寫包拿去跑）；2026-12-09 改成投影片上的句子一開始就由另一個引擎照我們的寫作單寫，我們核對（`AGENTS.md` 硬規則 17、25；`docs/雙引擎協作工作流.md`）。沒有他自己搬的重寫包。
+- 我們這一邊的工作流因此分成前後兩支，中間隔一趟另一個引擎：
+  - **`lecture-outline.js`**（它寫句子以前）：講述大綱（張序、每一張講哪一件事、怎麼接、版型與配圖、不上投影片的主題）→ 大綱複查 → 每節的寫作單與整講的要圖單（事實帳瘦身成不含教科書英文原句的摘要；每一張的行數上限用量字公式算）→ 打包。代理數 N＋4（N＝節數；三節的講 7 個）。
+  - **`lecture-verify.js`**（它交回以後）：每節 事實查核 → 修訂（只改錯的字；放不下拆張、句子照搬；跑不算圖的產檔檢查）→ 整講通讀 → 複查 → 教師版清單、退件單與往來紀錄（列我們改過字的張與要退回它的張）。代理數 2N＋3（三節的講 9 個；教師臨時要我們代寫幾節時每節多 1 個）；退件後它再交回時用 `round: 2`，只看退件點名與它改過的張。
+  - 實驗講義照同樣的分法：`lab-handout-outline.js`（S＋4；S＝寫作單的份數，三片 7 個）、`lab-handout-verify.js`（S＋3，三片 6 個；`recheck: false` 少 1 個）。它交回的是各例的 `_archive/written/cases_raw/<ID>.json`，我們核對過的版本寫在 `cases/`；實驗講義不做教師參考手冊。
+  - 兩支之間：`scripts/make_gemini_handoff.py` 打包、教師貼一行、另一個引擎那一邊跑 `gemini_stage23.py`（或分步對話）。它那一邊的代理用的是教師在那個工具的額度，不算在我們的報價裡；報價時寫明這一講要他貼幾次。
+- **流程圖與矩陣的格子**（2026-12-09 起試行的預設；`scripts/fill_cells.py`、`docs/雙引擎協作工作流.md` 第 5.7 節）：結構是我們的、字是它的。`lecture-outline.js` 的講述大綱代理在流程圖與矩陣張寫 `cells`（格子代號、每一格講哪一件事、上限）與排法，寫作單的代理用 `fill_cells.py --codes` 把格子那一欄貼進寫作單，打包代理用 `fill_cells.py --skeleton --write` 做規格的骨架（主 session 自己寫大綱時自己跑）；它交回 `sec<N>_cells.md` 以後，`lecture-verify.js` 的事實查核連同格子一起查，修訂在量版面以前用 `fill_cells.py`（先只檢查、再 `--write`）填進規格，缺、多、太長、格式進退件。兩支的代理數沒有變。實驗講義不適用：它交回的各例 JSON 本來就有每一種字的欄位。
+- **我們不寫投影片的句子、不做文法改寫**：以前撰寫與充實工作流裡管句子長相的角色（撰寫、「老師語氣與 LLM 語」的批評、整講的文法改寫）不放進預設的流程。通用腳本留一個明寫的參數，給教師臨時加寫、來不及等它的時候用；用了要在交件說明註明哪幾張是我們寫的。事實、術語、版面、連貫的角色照舊：它讀的是我們的講述大綱與事實摘要，那裡講錯或講不清楚，它也跟著錯。
+- 驗收之後若還要跑審查（`lecture-review.js`），voice 面向不跑（句子不由我們改寫；硬規則 16「不重複審查」）。
+- 教師參考手冊（硬規則 24）在他說這一版可以用以後才寫：另一個引擎寫 JSON，我們核對、`make_gemini_handoff.py --fill-quotes` 填教科書原句、`html_manual.py` 產檔。這一步不在上面兩支工作流裡；核對要開代理時另外報價。
+- 教師對某一講的回答只管那一講（2026-11-21「但不當成凡例」）：連接詞（舊課還有原有的並陳句）每一講都列出來問，不因為上一講的回答去改腳本裡的規則。課本前後不一 2026-12-09 起不在投影片上並陳：投影片照正文寫一句，兩處與頁碼列進清單、寫手冊時寫進那一張（硬規則 1、24）。
+- 舊課（句子是我們寫的）與臨時加寫的張要請它順過時，用 `scripts/rewrite_pack.py`（不在工作流裡、不用代理；`AGENTS.md` 第 4.5b 節）。
 
 ## 講稿不再放進交出去的檔（2026-11-21 起）
 
 - 教師：「備忘稿全清掉 我不用那個東西 也不要讓學生看到」（`AGENTS.md` 硬規則 18）。PPTX 的備忘稿一律是空的，講稿檔只當來源檔。
-- 腳本裡叫撰寫代理寫「講稿」的地方，寫出來的字不會到教師與學生手上。**要不要整個停寫講稿，教師還沒說**；在他說之前，通用腳本照舊，新寫的課程腳本只要代理寫「移下投影片的細節與依據」（Gemini 重寫包的研究資料從這裡來），不必寫逐字講稿。報價時把這一點列出來。
+- 腳本裡叫撰寫代理寫「講稿」的地方，寫出來的字不會到教師與學生手上。**要不要整個停寫講稿，教師還沒說**；在他說之前，通用腳本照舊，新寫的課程腳本只要代理寫「移下投影片的細節與依據」（參考資料與教師參考手冊的材料從這裡來；舊課的重寫包也讀它），不必寫逐字講稿。報價時把這一點列出來。
 - 代理要給教師看的話（待他決定的事、來源說明）寫進回報或清單，不寫進講稿欄：以前講稿會進備忘稿，學生看得到。
 
 ## 反駁與複查的上限（2026-10-14 教師採用）
@@ -170,6 +191,11 @@ Workflow({scriptPath: "/home/user/pathology-slide-kit/workflows/lecture-gather.j
 | style-mining | 面向數 ×(2＋R) ＋ 1（有 course 時的 brief） | 22 面向：88–89 |
 | style-guide | 檔數 × 2 ＋ 3 | 23 檔：49 |
 | tcm-fusion-research | 主題數 × 2 ＋ 6 | 中乙後中泌尿 L1，9 個主題：24 |
+| lecture-outline | 節數 ＋ 4（講述大綱 1、大綱複查 1、每節的寫作單、要圖單 1、打包 1） | 三節：7（空跑） |
+| lecture-verify | 節數 × 2 ＋ 3（每節 事實查核與修訂、整講通讀 1、複查 1、清單與往來紀錄 1）；`self_write` 點名的節每節 ＋1 | 三節：9（空跑） |
+| lab-handout-outline | 寫作單的份數 ＋ 4 | 三片：7（空跑） |
+| lab-handout-verify | 寫作單的份數 ＋ 3（`recheck: false` −1；`self_write` 點名的片 ＋1） | 三片：6（空跑） |
+| exam-items | 講數 × 3 ＋ 1 | 2026-12-04 十一講：34 |
 
 實測 token（2026-09 免疫課各次執行的代理紀錄），以 Opus 5.5 API 牌價換算（輸入 $4、快取寫入 $5、快取讀取 $0.20、輸出 $20／百萬 token；快取若以 1 小時計價，再多約 10–20%）：
 
@@ -182,6 +208,8 @@ Workflow({scriptPath: "/home/user/pathology-slide-kit/workflows/lecture-gather.j
 | style-mining | 挖掘約 $12、反駁約 $7、修訂約 $9 | 約 $750–850（一次性；有新改稿才重跑受影響的面向） |
 | style-guide | 撰寫約 $10、修訂約 $6 | $408（一次性） |
 | tcm-fusion-research | 研究約 $3、查核約 $4、組報告與修訂與教師手冊各約 $8、融合兩位共約 $11 | 9 個主題約 $100、約 2.5 小時（2026-11-22，用量紀錄照牌價換算） |
+
+雙引擎與出考題的五支還沒有照新分工跑完一講的實測；報價先用下面這些角色的單價（2026-12-03、12-04、12-06 課程自寫腳本的本機紀錄，用 `tools/agent_costs.py` 照牌價估，偏低）：講述大綱 1 個（比 opus 高一級的模型）約 $45、整講通讀 1 個（高一級）約 $36–40；opus 的角色：每節的事實查核（xhigh，讀瘦身過的事實帳）約 $4–5、修訂約 $3–4、通讀後的複查約 $8；當時由我們寫句子的撰寫角色每節約 $20–24（新分工下只有 `self_write` 才有）。寫作單、要圖單、打包、清單這幾個新角色沒有實測，先各照 $5–10 估，第一講做完再補。出考題：出題每講約 $6–10、申覆 $3–6、修訂 $3–5、語言通讀（高一級）約 $15–20（十一講 34 個代理約 $188）。另一個引擎那一邊用的是教師在那個工具的額度，不算在這裡。
 
 一門新課從 gather 到兩輪 review，照預設約 $950–1,200（只做一輪 review 約 $830–990）。這些是「用 API 牌價把實測 token 換算的等值金額」，用來比較各階段的大小；雲端 session 實際怎麼扣（先扣雲端 session 額度，用完改吃方案用量；usage credits 只在使用者打開開關時才扣）與 $250 這類額度能做到哪裡，見 `docs/cloud_session_教學.md` 第 9 節。額度有限時的做法，依省下的多寡排列：
 1. 風格兩支（mining、guide）不要重跑；只在教師親手改了新稿時，用 `dims`／`files` 只跑受影響的部分。
@@ -221,7 +249,7 @@ Workflow({scriptPath: "/home/user/pathology-slide-kit/workflows/lecture-gather.j
 3. journal 已經不見（例如雲端 session 結束前沒複製）：改用輸出檔推回 label，`python <kit>/workflows/tools/done_from_journal.py --scan write --dir <materials>/courses/<課>/_archive/written --args ... --out ...`（種類：`gather` 給課程資料夾、`blueprint`（課程的 `glossary.md` 存在時也收 `glossary`）、`write`、`review` 給該輪資料夾、`mining` 給挖掘資料夾）。檔案存在不代表那一步當時做完了，先看過最後幾個檔，必要時用 `--drop` 讓它重跑。
 4. 用新 args 再執行同一支工作流。
 
-各工作流的 label：gather `robbins:extract:S01`、`robbins:review1:S01`、`robbins:adjudicate:S01`、`exam:download-parse`、`exam:classify-a`、`exam:classify-b`、`exam:verify-select`、`lit:search:<id>`、`lit:verify:<id>`（兩位查核時是 `lit:verify1:<id>`、`lit:verify2:<id>`、`lit:adjudicate:<id>`）、`lit:images:<id>`；blueprint `glossary`、`draft:<視角>`、`judge1`…、`synthesize`、`critic`、`revise`；write `write:<k>`、`facts:<k>`、`voice:<k>`、`terms:<k>`、`revise:<k>`、`continuity`；review `render`、`review:<面向>`、`verify1:<面向>`、`verify2:<面向>`、`fix`；mining `mine:<面向>`、`refute1:<面向>`、`refute2:<面向>`、`revise:<面向>`、`brief:writer`；guide `write:<檔>`、`critic:consistency`、`critic:completeness`、`revise:<檔>`、`index`。讀設定的 `load:*` 代理不進 DONE 表，每次都重跑（很便宜）。
+各工作流的 label：gather `robbins:extract:S01`、`robbins:review1:S01`、`robbins:adjudicate:S01`、`exam:download-parse`、`exam:classify-a`、`exam:classify-b`、`exam:verify-select`、`lit:search:<id>`、`lit:verify:<id>`（兩位查核時是 `lit:verify1:<id>`、`lit:verify2:<id>`、`lit:adjudicate:<id>`）、`lit:images:<id>`；blueprint `glossary`、`draft:<視角>`、`judge1`…、`synthesize`、`critic`、`revise`；write `write:<k>`、`facts:<k>`、`voice:<k>`、`terms:<k>`、`revise:<k>`、`continuity`；review `render`、`review:<面向>`、`verify1:<面向>`、`verify2:<面向>`、`fix`；mining `mine:<面向>`、`refute1:<面向>`、`refute2:<面向>`、`revise:<面向>`、`brief:writer`；guide `write:<檔>`、`critic:consistency`、`critic:completeness`、`revise:<檔>`、`index`。讀設定的 `load:*` 代理不進 DONE 表，每次都重跑（很便宜）。2026-12-09 加的五支：outline `outline:<deck>`、`review:<deck>`、`order:<deck>:sec<N>`、`figs:<deck>`、`pack:<deck>`；verify `write:<deck>:sec<N>`（只有代寫時）、`fact:<deck>:sec<N>`、`revise:<deck>:sec<N>`、`voice:<deck>`、`recheck:<deck>`、`report:<deck>`；lab-handout-outline 同 outline，寫作單是 `order:<deck>:<例+例>`；lab-handout-verify `write:<deck>:<例+例>`（只有代寫時）、`check:<deck>:<例+例>`、`voice:<deck>`、`recheck:<deck>`、`report:<deck>`；exam-items `write:<講>`、`appeal:<講>`、`revise:<講>`、`voice:all`。`done_from_journal.py` 的 `--scan` 還不認這五支的輸出檔，重建 DONE 表時給 journal。
 
 ## CR 字元（行尾）規則
 - Workflow 工具拒絕含 `\r` 的腳本。所有 `.js` 一律 LF 行尾。
@@ -239,7 +267,8 @@ Workflow({scriptPath: "/home/user/pathology-slide-kit/workflows/lecture-gather.j
 - 步 5：`lecture-blueprint` → 看 `blueprint_summary.md` 的待裁決事項（建議給老師看，見下方「老師看過藍圖後修訂」）；把用到的框架圖從 `_archive/blueprint/diagrams.yaml` 貼進 course.yaml `diagrams`。
 - 步 6 之前（選做）：新課程的撰寫 brief：見下方「新課程的撰寫 brief」。
 - 步 6：`make_batches.py <blueprint.json> <課>/_archive/written/batches.json` → `lecture-write` → `merge_written.py --course <課> --dir <written> --blueprint <blueprint.json>` → `assemble.py --course <課> <blueprint.json> <written.json>`。
-- 步 5–6 的階段 2（ultracode 結構，新課照這個做）：上面兩支是 2026-09 immune 的結構（藍圖三視角、三評審；撰寫每批 3 位查核，沒有反駁與複查）。新課改用課程自寫的一支撰寫工作流做完步 5–6：大綱 → 大綱批評 → 修訂 → 分批撰寫 → 多面向批評＋2 位反駁 → 修訂 → 複查 → 全套完整性批評 → 跨批修正 → 用字審查，範本是私人 repo `courses/uro-a3/_archive/journals/uro-write.js`（`docs/多session做法.md`「四個階段」）。組裝（`assemble.py`）之後照常。
+- 步 5–6 的雙引擎做法（2026-12-09 起，新課照這個做；SOP 第 9b 步）：`lecture-outline.js`（講述大綱 → 複查 → 要圖單與寫作單）→ `line_budget.py`（每張的行數上限）→ `fill_cells.py --skeleton --write`（流程圖與矩陣規格的骨架）→ `make_gemini_handoff.py` 打包 → 教師貼一行、另一個引擎生圖與寫句子（格子的字在 `sec<N>_cells.md`）→ `lecture-verify.js`（事實查核 → 修訂〔`fill_cells.py --write`〕→ 整講通讀 → 複查 → 清單與往來紀錄）→ 組裝（步 7；矩陣用 `merge_diagrams.py` 併進 course.yaml）。教師說這一版可以用以後：`make_gemini_handoff.py --trip 2` → 它寫教師參考手冊的 JSON 與視覺設計的檢討 → 我們核對、`--fill-quotes`、`html_manual.py`。
+- 步 5–6 的階段 2（ultracode 結構；句子全部由我們寫、不走雙引擎的課才用）：上面兩支是 2026-09 immune 的結構（藍圖三視角、三評審；撰寫每批 3 位查核，沒有反駁與複查）。新課改用課程自寫的一支撰寫工作流做完步 5–6：大綱 → 大綱批評 → 修訂 → 分批撰寫 → 多面向批評＋2 位反駁 → 修訂 → 複查 → 全套完整性批評 → 跨批修正 → 用字審查，範本是私人 repo `courses/uro-a3/_archive/journals/uro-write.js`（`docs/多session做法.md`「四個階段」）。組裝（`assemble.py`）之後照常。
 - 步 7–8：`gen_pptx.py --course <課>` → `style_check.py --course <課>` → `lecture-review`（1–2 輪；第 2 輪只跑需要的面向）→ `img_todo.py`。
 - 步 7b（階段 3）：教師看過毛胚給評語時，先跑充實工作流（SOP 第 7b 步），再做步 7–8。
 - 步 9–10：交件：成品 PPTX／PDF、待補圖清單、待教師裁決清單（一律是草稿，`docs/教師偏好與決策.md` 第 8 節）。

@@ -58,5 +58,5 @@ PYTHONIOENCODING=utf-8 python check_render.py "$CD/成品/<PPTX 檔名>.pptx" "$
 ## 注意（不太變的事）
 - 進度、下一步、待辦寫在 `_archive/handoff.md`，不寫在這裡。
 - 教師若親手改了成品：先照 `<kit>/docs/SOP_新教案流程.md` 第 11b 步回灌，才可以重產。
-- 每一講定稿前要請 Gemini 重寫句子（`<kit>/AGENTS.md` 硬規則 17、SOP 第 9b 步）：`rewrite_pack.py make` 出重寫包和草稿一起交，回覆回來 `apply`、逐張對事實、套回、重產。設定在 `course.yaml` 的 `rewrite:`（照抄的行）。重寫包交出去以後、回覆套回來以前，不改那一講的來源檔。教師對某一講的回答（連接詞留不留、標題還不還原）只管那一講，記在 `brief.md`；他說留的詞逐處寫進 `course.yaml` 的 `style_allow`。
+- 投影片上的句子由另一個引擎（Antigravity／Gemini）照我們的講述大綱與寫作單先寫，我們核對事實與版面、只改錯的字（`<kit>/AGENTS.md` 硬規則 17、25、SOP 第 9b 步、`<kit>/docs/雙引擎協作工作流.md`）：張序由我們排；交接的檔在 `_archive/gemini_handoff/<deck>/`（`make_gemini_handoff.py` 打包；每一趟由教師貼一行）；放不下就拆張、句子照搬；交草稿前整講通讀。教師參考手冊在他說這一版可以用以後才寫（硬規則 24）。教師對某一講的回答（連接詞留不留；舊課還有原有的並陳句要不要拿掉）只管那一講，他說留的詞逐處寫進 `course.yaml` 的 `style_allow`。舊課或我們臨時加寫的張要請它順過時才用 `rewrite_pack.py`（設定在 `course.yaml` 的 `rewrite:`；重寫包交出去以後、回覆套回來以前，不改那幾張的來源檔）。
 - 交出去的檔不放備忘稿（`<kit>/AGENTS.md` 硬規則 18）：gen_pptx 預設不寫；課程自己的產檔程式也不寫，交件前跑 `strip_notes.py --check`。

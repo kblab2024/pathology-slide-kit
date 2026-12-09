@@ -9,11 +9,11 @@
 這是一套「照授課教師的投影片風格做病理學大堂課投影片」的工具組，給 Claude（或其他程式代理）與老師本人使用。流程是：
 
 1. 從教科書（Robbins 11e 的某一章）抽出可查核的事實帳；
-2. 排出每一張投影片的藍圖（張型、圖、事實、國考題）；
-3. 分批撰寫文字，並由查核代理核對事實、老師的語氣、中英術語與字數；
+2. 排出講述大綱：張序、每一張講哪一件事、從上一張怎麼接、用哪個版型與配哪張圖（照老師講話的次序排）；
+3. 投影片上每一張的句子與示意圖的母圖，交給另一個引擎（Gemini）照我們的寫作單與要圖單做（老師喜歡它寫中文的方式；每一趟由老師貼一行給它）；交回以後由查核代理核對事實、中英術語與版面，只改錯的字，再把整講從頭通讀一遍；
 4. 用 `gen_pptx.py` 把來源檔（素材池 pool.md、選單 decks/*.md）算成 PPTX，自動檢查；講稿 script.md 只當來源檔，PPTX 不放備忘稿；
 5. 渲染成 PDF 與逐張 PNG，人眼看過，再跑一到兩輪審查；
-6. 內容定下來以後，把投影片上的字交給 Gemini 用它自己的話重寫（老師自己拿重寫包去跑），回覆回來檢查、對事實、套回來源檔（每一講必做）；
+6. 老師說這一版可以用以後，另一個引擎寫講台用的教師參考手冊、檢討視覺設計，我們核對以後產檔（兩邊的分工見 `docs/雙引擎協作工作流.md`）；
 7. 交給老師，老師親手改過之後，把他的改動回灌來源檔，並更新風格指南。
 
 **永遠只改來源檔，不手改產出的 PPTX。**
@@ -44,9 +44,10 @@ pathology-slide-kit/
 ├─ requirements.txt     Python 套件
 ├─ setup/               cloud-setup.sh（雲端環境的 Setup script）、windows.md、mac.md（本機安裝）
 ├─ scripts/             Python 工具；README.md 有每支的用法與來源檔格式；check_public.py 是推上 GitHub 前的隱私檢查
-├─ workflows/           Claude Code 多代理工作流（*.js）與 README.md；reference/ 是免疫課當時的原版腳本
+├─ workflows/           Claude Code 多代理工作流（*.js）與 README.md；reference/ 是免疫課當時的原版腳本；gemini_stage23.py 是另一個引擎那一邊的分步腳本
+├─ examkit/             出考題的工具（題幹與每一個選項都要在講義上找得到；README.md、出題規格.md）
 ├─ templates/           course.template.yaml、brief.template.md、gather.template.json、course.CLAUDE.template.md、
-│                       handoff.template.md、blueprint.schema.json、written.schema.json
+│                       handoff.template.md、blueprint.schema.json、written.schema.json；雙引擎的講述大綱、要圖單、寫作單、往來紀錄範本
 ├─ style/
 │  ├─ guide/            老師投影片風格指南 28 檔（入口 00_README.md）
 │  └─ rules.yaml        機器可讀規則（style_check.py、check_written.py 讀）
@@ -58,6 +59,9 @@ pathology-slide-kit/
    ├─ 跨工具做法.md           沒有 Claude Code 的工具（Codex、Cursor、Copilot、Gemini CLI 等）怎麼跑工作流、設強度
    ├─ cloud_session_教學.md   給老師的雲端 session 入門（含費用）
    ├─ 教師偏好與決策.md       老師的教學理念、課程代碼、開工前要問的事、交付慣例
+   ├─ 雙引擎協作工作流.md     我們這一邊與另一個引擎的分工、交接的檔、兩邊怎麼往來
+   ├─ 講法與寫法規格.md       怎麼排才講得下去、句子怎麼寫（兩個引擎都讀）
+   ├─ 設計系統.md             投影片長什麼樣子、每一種元件怎麼用、設計由誰檢討
    ├─ 中醫系講義流程.md       中醫系講義：中醫師國考、融合中醫的對照（方劑、證型、病理）
    └─ lessons_learned.md      管線踩過的坑
 ```
@@ -108,8 +112,9 @@ python gen_pptx.py --course immune --name _smoketest        # 重產範例課程
 | 1 | 教科書轉頁圖＋OCR | `scripts/render_pdf_pages.py` | `textbook/<章>/pages/pNN_PPP.jpg`＋.txt＋.tsv |
 | 2 | 切教科書圖表、抽舊投影片的圖 | `scripts/robbins_crop.py`、`scripts/extract_deck_images.py` | `assets/images/` |
 | 4 | 蒐集事實、國考題、文獻 | `workflows/lecture-gather.js` → `scripts/merge_facts.py` | `facts/facts_R.json`、`facts_X.json`、`_archive/gather/` |
-| 5 | 藍圖 | `workflows/lecture-blueprint.js` → `scripts/validate_blueprint.py` | `_archive/blueprint/blueprint.json`、glossary.md |
-| 6 | 撰寫與組裝 | `scripts/make_batches.py` → `workflows/lecture-write.js` → `scripts/merge_written.py` → `scripts/assemble.py` | `sources/*-pool.md`、`*-script.md`、`sources/decks/*.md` |
+| 5–6（雙引擎，2026-12-09 起新課照這個做） | 講述大綱、要圖單與寫作單 → 另一個引擎畫圖、寫句子 → 我們核對、整講通讀 | `workflows/lecture-outline.js` → `scripts/make_gemini_handoff.py` →（教師貼一行）→ `workflows/lecture-verify.js`（SOP 第 9b 步） | `_archive/gemini_handoff/<deck>/`（講述大綱、要圖單、寫作單、它交回的句子檔與回條、往來紀錄） |
+| 5 | 藍圖（不走雙引擎時） | `workflows/lecture-blueprint.js` → `scripts/validate_blueprint.py` | `_archive/blueprint/blueprint.json`、glossary.md |
+| 6 | 撰寫與組裝（不走雙引擎時；組裝兩種做法都要） | `scripts/make_batches.py` → `workflows/lecture-write.js` → `scripts/merge_written.py` → `scripts/assemble.py` | `sources/*-pool.md`、`*-script.md`、`sources/decks/*.md` |
 | 7 | 產 PPTX 與檢查 | `scripts/gen_pptx.py`（自動 check_deck）→ `style_check.py` → `export_pdf.py` → 逐張看 PNG | `成品/*.pptx`、PDF |
 | 7b | 照老師對毛胚的評語充實 | 課程自寫的充實工作流（SOP 第 7b 步） | 改過的來源檔 |
 | 8 | 審查一到兩輪 | `workflows/lecture-review.js` → 重產 | `_archive/review/round<N>/fix_report.md` |

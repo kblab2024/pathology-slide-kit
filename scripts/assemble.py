@@ -137,8 +137,8 @@ def validate(course, B, W, deck):
             continue
         txt = strip_markup("".join(allt))
         n = len(re.sub(r"\s", "", txt))
-        if n > S["char_red"]:
-            reds.append(f"{s['slug']} 字元 {n} > {S['char_red']}")
+        if n > S["char_red"]:   # 2026-12-09 起字元數只是提醒，放不放得下照行數判斷（check_written.py、check_deck.py 用 fit_lines.py 量）
+            warns.append(f"{s['slug']} 字元 {n} > {S['char_red']}（只是提醒；放不放得下看 check_written 的行數）")
         elif n > S["char_warn"]:
             warns.append(f"{s['slug']} 字元 {n} > {S['char_warn']}")
         if len(w.get("bullets") or []) > 5:

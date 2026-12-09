@@ -1,20 +1,42 @@
 # -*- coding: utf-8 -*-
-"""Antigravity / Gemini 階段 2–3（D1–D5＋E）分步工作流（`run_workflow` 專用，零長對話壓縮）。
+"""另一個引擎（Antigravity／Gemini）那一邊的分步工作流（`run_workflow` 專用）。2026-12-09 版。
 
-設計原則（2026-11-28 初版；2026-11-29 納編 `design_seed_<deck>.md` 與 Phase D5 教師參考手冊）：
-  - 接在階段 1（Claude 研究＋`design_seed_<deck>.md` 先期教學與組織學繪圖構想種子）與 `scripts/make_gemini_handoff.py` 之後執行。
-  - 每個 phase 派發**單一職責、全新乾淨 context** 的獨立代理（`agent(...)`），各節撰寫（D3）、深度擴寫（D4）與講台教師手冊（D5）
-    平行分片（只讀該節的 `seg_S??.md`），徹底避免單一對話累積過長歷史而觸發頻繁壓縮（compact）。
-  - 醫學架構（D1）、素雅去背生圖（D2）、分節撰寫（D3）、Deep Rephrase（D4）與教師參考手冊內文（D5）一律使用主力高強度模型
-    （`model="inherit"` / High）；機械組裝、算圖與檢查（Phase E）使用輕快協調層（`model="flash"` / Orchestrator）。
-  - 支援 `args["done"]`（DONE 表續跑），做過的步驟直接沿用磁碟輸出檔。
+分工（教師 2026-12-09 定；docs/雙引擎協作工作流.md；AGENTS.md 硬規則 17、23、24、25）：
+  張序（講述大綱）、要圖單、寫作單由我們這一邊（Claude Code 的主 session）寫；核對、量版面、整講通讀、
+  組裝、算圖、標籤、去背、放雲端也在我們這一邊。這支腳本只做另一個引擎的事：
 
-呼叫範例（於 Antigravity 的 `run_workflow` 工具）：
+  第一趟（args["trip"] == 1，預設）：
+    figs      照要圖單畫示意圖的母圖（只交沒有字的母圖），自己驗圖
+    write     一節一個代理：照講述大綱與那一節的寫作單，用自己的文法寫每一張的句子（素材池格式）；
+              流程圖與矩陣格子裡的字另寫 sec<N>_cells.md（一格一行；2026-12-09 起試行，我們用 fill_cells.py 填進規格）
+    selfread  一節一個全新的代理：把那一節從頭念一遍（順稿），只改念不出來的句子
+    design    檢討視覺設計，附 2–3 個新點子（描述＋生成的樣張圖，存 design_ideas/）（交接資料夾的 算圖/ 已經有上一版的算圖才做）
+    reply     寫回條
+  第二趟（args["trip"] == 2；教師說這一版可以用以後，args["teacher_ok"] 要有字）：
+    manual    一節一個代理：教師參考手冊的 JSON（教科書原句不寫，寫 quote_refs，我們核對以後填）
+    design    檢討視覺設計，附 2–3 個新點子（算圖/ 有檔才做）
+    reply     寫回條
+
+停用的兩步（程式留在最後面，不會被呼叫）：
+  D1「它自己排張序、挑版型」：2026-12-03 照那樣做的兩份講義，教師說「整體投影片編排是不通順的，我根本講不下去」。
+     張序現在由我們這一邊排成講述大綱（硬規則 25），這一邊不再排。
+  E 「最後的組裝、產檔、算圖、交件」：教師 2026-12-03「antigravity的computer use 非常落漆！請盡量把需要computer use的
+     工作收回給你自己做」。組裝、算圖、標籤座標、去背、放雲端都收回我們這一邊。
+  原來的 D2（生圖）留下來＝figs，但去背與標籤改由我們做；D3、D4（初稿與擴寫）＝write、selfread，改成照寫作單寫；
+  D5（手冊）＝manual，改到教師說可以用以後（硬規則 24）。舊版全文在 git 歷史裡。
+
+做法上的原則：
+  - 每一步一個全新、乾淨 context 的代理；一節一個，不在同一個長對話裡連著做。
+  - 畫圖、寫句子、寫手冊都用主力的高強度模型（model="inherit"），不交給輕量的協調層。
+  - 支援 args["done"]（DONE 表續跑）：做過的步驟直接沿用磁碟上的輸出檔。
+
+呼叫範例（Antigravity 的 `run_workflow`；參數檔由我們這一邊的 scripts/make_gemini_handoff.py 寫在交接資料夾）：
   run_workflow(
       ScriptPath="<kit>/workflows/gemini_stage23.py",
-      Description="Build stage 2-3 deck and teacher manual via sharded Gemini agents (D1-D5 + E)",
-      Args={"kit": "<kit>", "materials": "<materials>", "course": "<course>", "deck": "<deck>", "done": {}}
-      # 選用："models": {"d2": "<模型名稱>", "e": "<模型名稱>"}：個別步驟換模型（鍵 d1–d5、e；沒給的照預設）
+      Description="Other-engine side: figures + per-section sentences + reply slip (trip 1) / teacher manual + design review (trip 2)",
+      Args=<交接資料夾的 gemini_stage23_args.json 的內容>
+      # 必填：kit、materials、course、deck；選填：handoff_dir、trip（1｜2）、sections、teacher_ok、done、done_out、
+      #       models（鍵 figs、write、selfread、manual、design、reply；值是 agent() 收的模型名稱；沒給的用 "inherit"）
   )
 """
 import json
@@ -26,20 +48,46 @@ COURSE = args["course"]
 DECK = args["deck"]
 CD = f"{MAT}/courses/{COURSE}"
 HDIR = args.get("handoff_dir") or f"{CD}/_archive/gemini_handoff/{DECK}"
-SEED_PATH = args.get("design_seed") or f"{HDIR}/design_seed_{DECK}.md"
-HAS_SEED = os.path.exists(SEED_PATH)
-SEED_LINE = f"- Claude 先期教學與組織學繪圖構想種子：`{SEED_PATH}`\n" if HAS_SEED else ""
+TRIP = int(args.get("trip") or 1)
+TEACHER_OK = str(args.get("teacher_ok") or "").strip()
 DONE = dict(args.get("done") or {})
-DONE_OUT = f"{CD}/_archive/journals/gemini-stage23-{DECK}-done.json"
+DONE_OUT = args.get("done_out") or f"{CD}/_archive/journals/gemini-stage23-{DECK}-trip{TRIP}-done.json"
 
-# 各步驟用哪個模型可以由 args["models"] 指定（鍵：d1、d2、d3、d4、d5、e；值是 agent() 收的模型名稱）。
-# 沒給的步驟照預設：D1–D5 用 "inherit"（主力高強度模型），E 用 "flash"（輕快協調層）。
-# 醫學內文與教師手冊（D3、D4、D5）不要指定比主力高強度模型低的等級（AGENTS.md 硬規則 24）。
+OUTLINE = f"{HDIR}/講述大綱_{DECK}.md"
+FIG_REQ = f"{HDIR}/要圖單_{DECK}.md"
+LOG_MD = f"{HDIR}/往來紀錄_{DECK}.md"
+REPLY = f"{HDIR}/回條_{DECK}_第{TRIP}趟.md"
+DESIGN = f"{HDIR}/視覺設計檢討_{DECK}.md"
+RENDER_DIR = f"{HDIR}/算圖"
+IDEAS_DIR = f"{HDIR}/design_ideas"
+FINAL_ORDER = f"{HDIR}/定稿張序_{DECK}.md"
+SPEC_DOC = f"{KIT}/docs/講法與寫法規格.md"
+FLOW_DOC = f"{KIT}/docs/雙引擎協作工作流.md"
+
+# 各步驟用哪個模型可以由 args["models"] 指定；沒給的都用 "inherit"（主力的高強度模型）。
+# 舊鍵 d2、d3、d4、d5 仍然收（對到 figs、write、selfread、manual）。
 MODELS = dict(args.get("models") or {})
+_OLD_KEYS = {"figs": "d2", "write": "d3", "selfread": "d4", "manual": "d5"}
 
 
-def model_for(step, default):
-    return MODELS.get(step) or default
+def model_for(step):
+    return MODELS.get(step) or MODELS.get(_OLD_KEYS.get(step, "")) or "inherit"
+
+
+def section_ids():
+    """有哪幾節：看交接資料夾裡有幾份寫作單（寫作單_<deck>_sec<N>.md）；第二趟或沒有寫作單時用 args["sections"]。"""
+    found = []
+    for i in range(1, 9):
+        if os.path.exists(f"{HDIR}/寫作單_{DECK}_sec{i}.md"):
+            found.append(i)
+    if found and TRIP == 1:
+        return found
+    n = int(args.get("sections") or len(found) or 3)
+    return list(range(1, n + 1))
+
+
+def has_render():
+    return os.path.isdir(RENDER_DIR) and any(not n.startswith(".") for n in os.listdir(RENDER_DIR))
 
 
 SCHEMA_STEP = {
@@ -70,158 +118,241 @@ async def run_labeled(label, prompt, role, model="inherit"):
     return res
 
 
-# Phase D1: 視覺架構藍圖、白底細框矩陣與真序列流程圖規格（承接 Claude design_seed）
-phase("D1: Blueprint & Non-Flowchart Visual Architecture")
-bp_res = await run_labeled(
-    "d1:blueprint",
-    f"""你是病理學大堂課視覺架構師。請讀取：
-1. `{HDIR}/handoff_to_gemini.md`
-{SEED_LINE}2. `{CD}/brief.md`、`{CD}/course.yaml`、`{CD}/glossary.md`
-3. `{HDIR}/` 底下的 `seg_*.md` 與 `lit_verified.md`
-
-任務：
-- 吸收先期構想種子（教學取捨、核心展開單元、「為什麼？」推演點、自繪示意圖 Must-Show / Must-NOT-Draw 組織學規格、獨立病種防合流紅線），設計 `{DECK}` 的 Gentle Introduction 完整張單，寫入 `{HDIR}/outline_{DECK}.json`（含 `cover_slide`: {{slug, title, subtitle}}、`sections`: [{{sec_idx, title, divider_slug, seg_files, slides: [{{slug, type, title, visual_kind, img_or_spec, fact_ids}}]}}]，以及 `schematics_needed`: [{{name, slide_slug, orientation, must_show, must_not_draw, labels_zh_en}}]）。
-- **嚴守硬規則 23（禁假流程圖）**：全講原生流程圖（`flow`）最多 4–6 張且僅限真正時間／因果序列（排法輪流、零編號）；所有平行分類、解剖回流對比、年齡分佈、染色判讀與鑑別陷阱，必須輪流配置六種非流程圖版型（`flash` 透明去背示意圖、`flash` 解剖地圖＋`left` 推演、`diagram` 白底細框矩陣 `light: "FFFFFF"`、`table3` 無箭頭平行表、`stats` 頂行 ≤6 字無框數字欄、`left` 30pt 問答推演）。嚴禁將兒童良性病與成人惡性處置畫箭頭合流。
-- 同步將本講用到的 `diagrams` 寫入 `{CD}/course.yaml`、將 4–6 張真流程圖寫入 `{CD}/sources/{DECK}-flows.json`，並執行 `draw_flow.py` 確認零錯誤。
-完成後回傳 `{{"path": "{HDIR}/outline_{DECK}.json", "count": 總張數, "notes": "各節張數與待生圖數"}}`。""",
-    role=f"Blueprint Architect ({DECK})",
-    model=model_for("d1", "inherit"),
-)
-
-outline = json.load(open(bp_res["path"], encoding="utf-8"))
-sections = outline.get("sections") or []
-schems = outline.get("schematics_needed") or []
-
-# D1 完成後，軌 A（D2 生圖＋透明去背）與軌 B（D3 初稿 → D4 Deep Rephrase → D5 講台教師手冊）完全無檔案寫入交集，雙軌平行執行！
-phase("Parallel Tracks: [Track A: D2 Schematics] || [Track B: D3 -> D4 -> D5 Text & Manual]")
+# 每一個寫字的代理都要守的規矩（＝寫作單的固定段；docs/雙引擎協作工作流.md 第 4.2 節）
+WRITING_RULES = f"""每一張都要守的規矩（和寫作單的固定段相同；兩邊不一致時以寫作單為準）：
+1. 長度上限照寫作單每一張寫的行數（我們這一邊用產檔的量字公式算好的）。放不下時，在回條的筆記寫「這一張放不下，建議拆成兩張」；
+   不可以用矩陣、數據張、半句或文言的單字把內容壓進去，也不要自己拆張或併張。
+2. 每一句念出來是一句完整的話：主詞、動詞、因果連接詞都在；先把現象講完，再用「稱為」給名字。
+   不用文言的單字動詞、不寫削到剩兩個字的寫法、不用斜線或分號把幾件事塞進一句。
+3. 不排張序：不搬張、不換版型，也不為了版型或張數調動內容。覺得大綱哪裡講不通，記下來交給回條，不自己改。
+4. 只用這一張「對應的事實」裡的事實；程度詞照事實摘要，不加強也不說死。不上網查、不重讀教科書。
+5. 課本前後不一：投影片照正文寫一句，不並陳；你看到的出入寫進回條的筆記。兩處各怎麼寫、各在哪一頁，等第二趟寫進教師參考手冊那一張。
+6. 不把內部編號（事實編號、張 id、視野代號）與頁碼寫進句子。
+7. 專有名詞每次出現都寫「中文(English)」，照課程的 glossary.md；括號裡的英文不省；不自己造詞。
+8. 圖和講它的話在同一張：圖、表格、矩陣上方的說明句寫一到兩個完整的句子；有標籤的示意圖頁最多兩行。
+9. 標「照抄」的行一個字都不動；封面、分隔張、國考題張不寫。
+句子怎麼寫的全文與示意在 `{SPEC_DOC}`，先讀。"""
 
 
-async def run_d2_track():
-    if not schems:
-        return {"path": "", "count": 0, "notes": "no schematics needed"}
-    return await run_labeled(
-        "d2:schematics",
-        f"""你是病理學醫學插畫總監。請讀取：
-- `{HDIR}/outline_{DECK}.json` 的 `schematics_needed` 清單（特別注意每張圖的 `must_show` 與 `must_not_draw` 組織學規格）
-{SEED_LINE}- 工作區的 Robbins 素雅畫風規範（`.antigravity_memory/nanobanana_robbins_style.md`：低飽和玫瑰灰紫細線與粉彩 H&E 色階、零粗黑框、零內嵌文字與箭頭）
-
-任務：
-1. 對清單中每一張新示意圖呼叫 `image-generator` 子代理產出純白底無字母圖，存至 `{CD}/assets/images/生成圖/<name>_M.png`，並逐張目視核對是否完整畫出 `must_show` 細胞／組織層次且未觸犯 `must_not_draw` 錯誤（不合則立刻重繪）。
-2. 建立或更新 `{CD}/_archive/runway/labels_nb/<name>_M.json`（`halo: false`、雙語標籤 `>=24pt`、橫幅圖 `slot_w: 12.0` 左右 `margins` 約 `0.68`，直幅解剖圖 `slot_w: 11.0` 左右 `margins` 約 `1.42` 防壓圖）。
-3. 執行 `python "{KIT}/scripts/debg_schematic.py" --batch-specs "{CD}/_archive/runway/labels_nb/*.json"` 將全部示意圖母圖外圍轉為 `RGBA` 透明背景（保留內部封閉白色胞質／空暈／管腔）並將 HTML 版 `*_標籤.png` 外框染為 `#F8FAFC`，修到 0 錯誤、0 壓邊警告。
-4. 產出 `{CD}/成品/Runway重繪說明_{DECK}.md`。
-回傳 `{{"path": "{CD}/成品/Runway重繪說明_{DECK}.md", "count": {len(schems)}, "notes": "去背與標籤驗證結果"}}`。""",
-        role=f"D2 Schematic Director ({DECK})",
-        model=model_for("d2", "inherit"),
-    )
-
-
-def make_writer(sec):
-    sidx = sec["sec_idx"]
-    segs = ", ".join(f"`{HDIR}/{fn}`" for fn in sec.get("seg_files", []))
-    out_p = f"{HDIR}/sec{sidx}_raw.md"
+# ---------------- 第一趟 ----------------
+def run_figs():
+    out_note = f"{HDIR}/figs_note_第{TRIP}趟.md"
     return run_labeled(
-        f"d3:write:sec{sidx}",
-        f"""你是病理學大堂課撰稿者，負責撰寫 `{DECK}` 第 {sidx} 節（含分節張與內容／國考張）。
-請**只讀**以下檔案以保持極小 context：
-- `{HDIR}/outline_{DECK}.json`（只看 `sec_idx == {sidx}` 那一節的張單；若 `sidx == 1` 一併寫入 `cover_slide` 封面張；自繪示意圖直接引用 `outline` 鎖定的檔名與標籤 JSON 路徑）
-{SEED_LINE}- 該節事實摘要：{segs} 與 `{HDIR}/lit_verified.md`（如有國考張另讀 `{CD}/_archive/gather/exam/exam_candidates.json`）
-- `{CD}/glossary.md` 與 `{CD}/course.yaml`
+        "figs",
+        f"""你負責照要圖單畫示意圖的母圖。請讀：
+- `{FIG_REQ}`（固定段與每一張圖的欄位；這是你唯一的規格）
+- `{FLOW_DOC}` 第 6.3 節（畫風）
+- 工作區的畫風筆記（`.antigravity_memory/nanobanana_robbins_style.md`，有的話）
 
-寫作規範：
-1. 每一句皆須對齊事實摘要（零腦補；課本前後矛盾處並列頁碼；兒童與成人獨立病種平行分欄絕不混流）。
-2. 直接從零用嚴謹、平易近人的台灣醫學中文寫完整主詞動詞因果句，禁止電報壓縮詞與生硬翻譯腔；每張專有名詞皆寫 `中文(English)`（括號英文不變淡）。
-3. `flash`、`table3`、`diagram` 張的標題與上方引導句各控制在 **1 行內**；`stats` 頂行數字控制在 `<=6` 字元。
-將第 {sidx} 節完整素材池區塊寫入 `{out_p}`，回傳 `{{"path": "{out_p}", "count": 張數, "notes": "第 {sidx} 節初稿完成"}}`。""",
-        role=f"D3 Sec {sidx} Writer",
-        model=model_for("d3", "inherit"),
+要做的：
+1. 要圖單裡每一張圖，用生圖的工具畫出母圖，存到那一張寫的檔名與位置（不改名；重畫用新檔名，結尾加 `_v2`）。
+2. 每一張都照固定段：一張一個大場景、照真的組織學排列、圖上沒有任何字與箭頭、細胞是邊界清楚的示意圖、
+   主體在中央約七成而四周各留 12–15% 的白邊、底色純白。
+3. 畫完逐張自己驗圖：「必畫」的都在、「不可以畫」的沒有、組織學對不對、要標的那幾個構造夠大而且彼此分開。不合就重畫。
+4. 只交母圖：不加標籤、不去背、不合成、不放進投影片、不寫標籤的座標檔。這些由我們這一邊做。
+5. 把結果寫成 `{out_note}`：每張一列（檔名、照要圖單畫了什麼、和要圖單不同的地方與理由、驗圖的結果），
+   加上你建議我們改要圖單的地方。回條的代理會讀這一份。
+回傳 `{{"path": "{out_note}", "count": 畫了幾張, "notes": "有幾張和要圖單不同、有幾張重畫過"}}`。""",
+        role=f"Figures ({DECK})",
+        model=model_for("figs"),
     )
 
 
-def make_rephraser(sec):
-    sidx = sec["sec_idx"]
-    segs = ", ".join(f"`{HDIR}/{fn}`" for fn in sec.get("seg_files", []))
-    in_p = f"{HDIR}/sec{sidx}_raw.md"
-    out_p = f"{HDIR}/sec{sidx}_polished.md"
+def make_writer(sidx):
+    order = f"{HDIR}/寫作單_{DECK}_sec{sidx}.md"
+    out_p = f"{HDIR}/sec{sidx}_written.md"
+    cells_p = f"{HDIR}/sec{sidx}_cells.md"
+    note_p = f"{HDIR}/sec{sidx}_note.md"
     return run_labeled(
-        f"d4:rephrase:sec{sidx}",
-        f"""請換一雙眼睛審閱並深度潤飾 `{in_p}`，對照事實帳 {segs} 與 `{CD}/glossary.md`：
-1. **深度語法擴張（Deep Rephrase）**：把任何殘留的濃縮電報詞、LLM 套語或生硬直譯句，改寫為自然流暢、像病理科老師在講台推演機轉的台灣醫學中文（適度運用「其實」「不過」「反過來」「為什麼…？因為…」與半形括號旁註）。
-2. **事實與程度詞守門**：逐句核對數字、頁碼、染色正負號與頻率程度詞（如約 75%、少見、極少）與事實帳完全一致。
-3. **版面防爆行**：確認專有名詞 `中文(English)` 無遺漏、`flash`/`table3`/`diagram` 引導句維持單行、單張字數在 `195` 字元內（太擠就拆成 `a/b` 雙張）。
-將定稿寫入 `{out_p}`，回傳 `{{"path": "{out_p}", "count": 張數, "notes": "第 {sidx} 節擴寫完成"}}`。""",
-        role=f"D4 Sec {sidx} Rephraser",
-        model=model_for("d4", "inherit"),
+        f"write:sec{sidx}",
+        f"""你負責寫 `{DECK}` 第 {sidx} 節每一張投影片上的句子，用你自己的文法。張序、每一張講哪一件事、版型與行數上限都已經定了。
+只讀這幾個檔（保持 context 小）：
+- `{order}`（這一節的寫作單：固定段＋每一張的欄位）
+- `{OUTLINE}`（講述大綱：只看這一講的線與第 {sidx} 節的張序）
+- 寫作單「對應的事實」點到的 `{HDIR}/事實摘要/<段>.md` 與 `{HDIR}/lit_verified.md`
+- `{CD}/glossary.md`
+
+{WRITING_RULES}
+
+輸出：
+- `{out_p}`：這一節的句子，素材池格式（和課程 `sources/*-pool.md` 同一種寫法：`## 投影片 <id>｜<標題>`、`<!-- type: … -->`、
+  圖與流程圖的註解行照寫作單給的、條列與表格）。張的次序、id、版型照寫作單，一張都不多、不少。
+- `{cells_p}`：這一節流程圖每一格與箭頭上的字、矩陣每一格的字（寫作單有「流程圖或矩陣的格子」一欄的張才有；這一節都沒有就不必建檔）。
+  格式照寫作單「流程圖與矩陣的格子」那一節：一張圖一節、標題行照抄那一張給的（`## flow: …` 或 `## diagram: …`），
+  一格一行「- 代號：字」，箭頭一行「- 起點 → 終點：字」，格子裡換行寫 ⏎。只寫那一張列的代號，標「已定」的不寫；
+  每一格是一句完整的話，不放編號。不寫 JSON、不改規格檔、不加減格子、不換排法（覺得該改寫在筆記）。
+- `{note_p}`：筆記，給回條用：哪幾張放不下建議拆（放不下的是什麼、建議怎麼拆）、大綱哪裡你覺得講不通、你看到的課本前後不一、
+  你建議我們改寫作單的地方。沒有就寫「無」。
+回傳 `{{"path": "{out_p}", "count": 張數, "notes": "放不下建議拆的有幾張"}}`。""",
+        role=f"Sec {sidx} Writer",
+        model=model_for("write"),
     )
 
 
-def make_manual_writer(sec):
-    sidx = sec["sec_idx"]
-    segs = ", ".join(f"`{HDIR}/{fn}`" for fn in sec.get("seg_files", []))
-    qfiles = ", ".join(f"`{HDIR}/{fn.replace('seg_', 'quotes_')}`" for fn in sec.get("seg_files", []))
-    pol_p = f"{HDIR}/sec{sidx}_polished.md"
+def make_selfreader(sidx):
+    order = f"{HDIR}/寫作單_{DECK}_sec{sidx}.md"
+    in_p = f"{HDIR}/sec{sidx}_written.md"
+    cells_p = f"{HDIR}/sec{sidx}_cells.md"
+    note_p = f"{HDIR}/sec{sidx}_note.md"
+    return run_labeled(
+        f"selfread:sec{sidx}",
+        f"""請換一雙眼睛，把 `{in_p}` 當成要上台的人，從這一節第一張念到最後一張（順稿）；流程圖與矩陣的張連同 `{cells_p}`
+（有的話）裡那張圖的格子一起念。對照 `{order}` 與 `{SPEC_DOC}`。
+1. 每一句念出來是不是一句完整的話？是，而且沒有下面的毛病，就一個字都不改。
+2. 只改這幾種：半句、文言的單字動詞、削到剩兩個字的寫法、斜線或分號硬接的幾件事、寫進句子的內部編號與頁碼、
+   自己造的詞、翻譯腔。改的時候不加事實、不改數字與程度詞、不超過寫作單給的行數。
+3. 改了以後放不下的張：把句子留完整，在 `{note_p}` 加一條「這一張放不下，建議拆成兩張」；不要為了放得下再削回去。
+4. 不搬張、不併張、不拆張、不換版型；cells 檔不加減格子、不改代號與標題行。
+直接改 `{in_p}`（與 `{cells_p}`）；在 `{note_p}` 最後加一段「順稿」：改了哪幾張、各改了什麼。
+回傳 `{{"path": "{in_p}", "count": 改了幾張, "notes": "順稿完成"}}`。""",
+        role=f"Sec {sidx} Read-aloud",
+        model=model_for("selfread"),
+    )
+
+
+def run_design():
+    return run_labeled(
+        "design",
+        f"""你負責檢討這一講的視覺設計。請看 `{RENDER_DIR}/` 裡的算圖（PDF 或拼板圖；我們這一邊組裝、算圖以後放的），
+並讀 `{KIT}/docs/設計系統.md`（現在的設計與每一種元件的用法）。
+寫 `{DESIGN}`，格式照 `{FLOW_DOC}` 第 5.4 節：
+1. 「這一講要調的」：哪一頁（或哪一種版型）、看到什麼問題、建議改成怎樣（字級、間距、對齊、顏色、圖的大小與位置）。
+2. 「設計系統的通則」：哪一種版型或元件、在哪幾頁看到同樣的問題、建議改成怎樣。
+3. 「新點子」2–3 個（教師 2026-12-09：「我覺得可以每次都叫antigravity畫幾個新視覺設計點子(就是包含描述與產圖範例)」）：
+   每個點子一段描述（用在哪一種內容、和現在的版型差在哪裡、為什麼比較好）加一張你自己生成的樣張圖（這個點子套在一張投影片上的樣子；
+   樣張上的字用假字或這一講已經定稿的句子，不放考題）。樣張圖存 `{IDEAS_DIR}/{DECK}_idea<N>_<英文短名>.png`，這一段寫每個點子的圖檔名。
+   點子不可以違反下一段那幾項教師已經裁決的事。
+4. 「和教師已經裁決的事衝突的建議」另列一段，不混在前面幾段：畫幅 16:9、字級（內文、表格與標籤的下限）、
+   不要淡色底的框框式卡片、括號裡的英文不變淡、流程圖要是可以在 PowerPoint 編輯的原生圖形、流程圖不編號。
+你只寫建議與樣張：不改投影片的來源檔、不改 kit 的設計系統與產檔程式；採不採用、要不要給教師挑由我們這一邊決定。
+回傳 `{{"path": "{DESIGN}", "count": 建議的條數, "notes": "這一講要調的幾條、通則幾條、新點子幾個"}}`。""",
+        role=f"Design Review ({DECK})",
+        model=model_for("design"),
+    )
+
+
+def run_reply(parts_desc):
+    return run_labeled(
+        "reply",
+        f"""請把這一趟的結果寫成回條 `{REPLY}`（格式在要圖單與寫作單的最後，也在 `{FLOW_DOC}` 第 5.3 節）。
+材料：{parts_desc}
+回條要有：
+1. 圖：每張照要圖單畫了什麼、和要圖單不同的地方與理由、自己驗圖的結果。
+2. 句子：放不下、建議拆的張（放不下的是什麼、建議怎麼拆）；大綱哪裡講不通（列出來退回，不自己改張序）；
+   課本前後不一的地方；自己順稿的結果。
+3. 建議我們改要圖單或寫作單的地方。
+4. 沒有做的與原因。
+不必寫機械檢查的結果（那些檢查由我們這一邊跑）。寫完在 `{LOG_MD}` 第 1 節的表加一列：日期、誰（另一個引擎）、交了什麼。
+回傳 `{{"path": "{REPLY}", "count": 1, "notes": "退回或建議拆的有幾張"}}`。""",
+        role=f"Reply Slip ({DECK})",
+        model=model_for("reply"),
+    )
+
+
+# ---------------- 第二趟 ----------------
+def make_manual_writer(sidx):
     out_p = f"{HDIR}/manual_sec{sidx}.json"
     return run_labeled(
-        f"d5:manual:sec{sidx}",
-        f"""你是病理學大堂課的講台教師參考手冊主筆（硬規則 24，2026-11-29 升級版）。請讀取：
-- `{pol_p}`（確認本節每一張投影片的最終 `slug`、型別與內容）
-- 該節事實摘要：{segs}、對應原文引句檔：{qfiles}、`{HDIR}/lit_verified.md`（充分運用「講台手冊深層細節」與「最新指引 vs Robbins 對照」），以及國考候選題 `{CD}/_archive/gather/exam/exam_candidates.json`（若有）
+        f"manual:sec{sidx}",
+        f"""你負責寫 `{DECK}` 第 {sidx} 節的講台教師參考手冊（AGENTS.md 硬規則 24）。教師已經說這一版可以用（{TEACHER_OK}），所以現在才寫。
+請讀：
+- `{FINAL_ORDER}`（教師說可以用的那一版：只看第 {sidx} 節每一張的張號、id、標題與字）
+- 這一節用到的 `{HDIR}/事實摘要/<段>.md`、`{HDIR}/lit_verified.md`（「手冊用的細節」與「和教科書不同的地方」）
+- `{KIT}/scripts/html_manual.py` 檔頭的格式說明
 
-任務：為 `{pol_p}` 中的**每一張投影片（含封面、分節張、西醫內容張、國考題張、中醫融合／辨證張，一個 slug 都不能漏）**撰寫講台參考資料，輸出 JSON 至 `{out_p}`（務必寫入共用工作區路徑），格式為：
-`{{ "<slide_slug>": {{ "cat": "西醫病理｜機轉", "quotes": [{{"src": "Robbins 11e p.XXX", "text": "\\"Verbatim quote...\\""}}], "svg": "<svg viewBox=\\"0 0 880 215\\" ...>...</svg>", "svg_caption": "圖解：...", "items": [ {{"tag": "段標", "text": "段落內文…"}}, ... ] }} }}`
+為第 {sidx} 節的**每一張**（封面、分隔張、內容張、國考題張、中醫融合與辨證張，一個 id 都不能少）寫一筆，輸出 JSON 到 `{out_p}`：
+`{{ "<張 id>": {{ "cat": "西醫病理｜機轉", "quote_refs": ["事實編號", "事實編號"], "quotes": [], "svg": "<svg viewBox=\\"0 0 880 215\\" ...>...</svg>", "svg_caption": "圖解：...", "items": [ {{"tag": "段標", "text": "段落內文…"}}, ... ] }} }}`
 
-嚴格規範（`html_manual.py --strict` 會逐項機械檢查）：
-1. **原文比例 30%–40% 與字數深度**：封面與分節張簡述架構（約 150–350 字）；其餘每一張內容張、國考題張、中醫融合張，總字數落在 **580–880 字**，且**原文閱讀當量比例必須達 30%–42%**（西醫張 `"quotes"` 必附 2–3 條 *Robbins 11e*／WHO／指引真實逐字英文原句＋頁碼；中醫與國考張附核實之典籍條文原文＋對應西醫英文原句；`"items"` 拆成 3–4 段並自然使用醫學英文術語，淘汰生硬純中譯）。
-2. **重點頁內嵌向量 SVG 簡圖（本節挑 5–8 張複雜機轉／解剖層次／沉積座標／鑑別樹）**：以 `"svg"` 繪製 `<svg viewBox="0 0 880 215" xmlns="http://www.w3.org/2000/svg">`，一律使用 `var(--svg-card)`、`var(--svg-ink)`、`var(--svg-sec)`、`var(--svg-border)`、`var(--svg-blue)`／`--svg-blue-fill`、`var(--svg-orange)`／`--svg-orange-fill`、`var(--svg-red)`、`var(--svg-teal)`、`var(--svg-purple)` 等 CSS 變數以支援講台深淺色模式自動切換，且 `<defs>` marker `id` 必帶節號與張號前綴防衝突；嚴禁內嵌點陣圖。
-3. **絕對禁止內部代號與改稿雜訊**：嚴禁出現 `S12-052` 這類事實帳代號、`refine 移下`、`移下投影片`、`revise:`、`fix:deck` 或 HTML 註解 `<!-- -->`。
-寫完並自行用 Python 驗證 JSON 合法、SVG XML 解析無誤且原文比例達標後，回傳 `{{"path": "{out_p}", "count": 張數, "notes": "第 {sidx} 節教師手冊完成"}}`。""",
-        role=f"D5 Sec {sidx} Manual Author",
-        model=model_for("d5", "inherit"),
+規矩：
+1. 封面與分隔張簡述這一節怎麼走（約 150–350 字）；其餘每一張約 600–850 字，`items` 分 3–4 段、每段有小標，自然使用英文的病理術語。
+2. **教科書的英文原句不由你寫**：要引原句的地方，在 `quote_refs` 寫 2–3 個事實編號（事實摘要裡的編號）；我們這一邊核對以後，
+   會從事實帳把原句與頁碼填進 `quotes`。中醫與國考張要引的典籍條文，照我們給的資料裡核實過的原文寫進 `quotes`
+   （`{{"src": "出處", "text": "原文"}}`）；沒有核實過的原文不要自己背。
+3. 重點頁（這一節挑 5–8 張：複雜的機轉、解剖層次、沉積的位置、鑑別）加 `svg`：純向量、顏色一律用 `var(--svg-card)`、
+   `var(--svg-ink)`、`var(--svg-sec)`、`var(--svg-border)`、`var(--svg-blue)`、`var(--svg-orange)`、`var(--svg-red)`、
+   `var(--svg-teal)`、`var(--svg-purple)` 這些 CSS 變數（講台的深淺色會自動切換），`<defs>` 裡的 id 加節號與張號當前綴；不嵌點陣圖。
+4. `items` 的內文不放事實編號、改稿紀錄與 HTML 註解（事實編號只放在 `quote_refs`）。
+4b. 課本前後不一（教師 2026-12-09：「我覺得課本前後不一寫在手冊」）：事實摘要「課本前後不一」那一段列到的事、而這一張講到的，
+   在 `items` 加一段 `{{"tag": "課本前後不一", "text": "…"}}`（算在 3–4 段裡）：兩處各怎麼寫、各在哪一頁（頁碼寫在這一段裡），
+   投影片照的是哪一處；兩處的英文原句不寫，把兩處的事實編號放進 `quote_refs`。
+5. 只用事實摘要、lit_verified.md 與定稿張序裡的事實；不上網重查；不改定稿張序的張序與字。
+寫完用 Python 確認 JSON 合法、每個 `svg` 的 XML 解析得過、這一節的 id 一個都沒少，再回傳
+`{{"path": "{out_p}", "count": 張數, "notes": "第 {sidx} 節手冊；加 svg 的有幾張"}}`。""",
+        role=f"Sec {sidx} Manual Author",
+        model=model_for("manual"),
     )
 
 
-async def run_d345_track():
-    await parallel(sections, make_writer)
-    await parallel(sections, make_rephraser)
-    await parallel(sections, make_manual_writer)
-    merged_manual = {}
-    for sec in sections:
-        mp = f"{HDIR}/manual_sec{sec['sec_idx']}.json"
-        if os.path.exists(mp):
-            part = json.load(open(mp, encoding="utf-8"))
-            if isinstance(part, dict):
-                merged_manual.update(part)
-    out_m = f"{CD}/_archive/build/manual_{DECK}.json"
-    os.makedirs(os.path.dirname(out_m), exist_ok=True)
-    with open(out_m, "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(merged_manual, fh, ensure_ascii=False, indent=2)
-    return {"path": out_m, "count": len(merged_manual), "notes": "D3-D5 complete"}
+# ---------------- 執行 ----------------
+SECS = section_ids()
+
+if TRIP == 1:
+    missing = [p for p in [OUTLINE, FIG_REQ] + [f"{HDIR}/寫作單_{DECK}_sec{i}.md" for i in SECS] if not os.path.exists(p)]
+    if missing:
+        log("還不能開始：交接資料夾少了 " + "、".join(os.path.basename(p) for p in missing)
+            + "。請我們這一邊先寫好講述大綱、要圖單與寫作單，再跑 scripts/make_gemini_handoff.py。")
+    else:
+        phase("Trip 1: figures || per-section sentences (write -> read aloud)" + (" || design review" if has_render() else ""))
+
+        async def run_text_track():
+            await parallel(SECS, make_writer)
+            await parallel(SECS, make_selfreader)
+            return {"path": f"{HDIR}/sec{SECS[-1]}_written.md", "count": len(SECS), "notes": "sentences done"}
+
+        tracks = ["figs", "text"] + (["design"] if has_render() else [])
+        await parallel(
+            tracks,
+            lambda kind: run_figs() if kind == "figs" else (run_design() if kind == "design" else run_text_track()),
+        )
+        phase("Trip 1: reply slip")
+        parts = (f"`{HDIR}/figs_note_第{TRIP}趟.md`（圖）、" + "、".join(f"`{HDIR}/sec{i}_note.md`" for i in SECS) + "（各節的筆記與順稿）"
+                 + (f"、`{DESIGN}`（視覺設計的檢討另成一份，回條只提有這一份）" if has_render() else ""))
+        final_res = await run_reply(parts)
+        log("Trip 1 complete (figures + sentences + reply slip):", final_res)
+else:
+    if not TEACHER_OK:
+        log("還不能開始第二趟：args['teacher_ok'] 是空的。教師說這一版可以用以後才寫教師參考手冊（AGENTS.md 硬規則 24）。")
+    elif not os.path.exists(FINAL_ORDER):
+        log(f"還不能開始第二趟：少了 {os.path.basename(FINAL_ORDER)}。請我們這一邊先跑 scripts/make_gemini_handoff.py --trip 2。")
+    else:
+        phase("Trip 2: teacher manual JSON per section" + (" || design review" if has_render() else ""))
+
+        async def run_manual_track():
+            await parallel(SECS, make_manual_writer)
+            return {"path": f"{HDIR}/manual_sec{SECS[-1]}.json", "count": len(SECS), "notes": "manual JSON done"}
+
+        tracks = ["manual"] + (["design"] if has_render() else [])
+        await parallel(tracks, lambda kind: run_design() if kind == "design" else run_manual_track())
+        phase("Trip 2: reply slip")
+        parts = ("、".join(f"`{HDIR}/manual_sec{i}.json`" for i in SECS) + "（各節的手冊）"
+                 + (f"、`{DESIGN}`（視覺設計的檢討）" if has_render() else "；算圖/ 是空的，視覺設計的檢討這一趟沒有做，回條要寫明"))
+        final_res = await run_reply(parts + "。第二趟的回條第 1、2 節改寫：哪幾張的手冊你覺得事實摘要不夠寫、哪幾張加了 svg。")
+        log("Trip 2 complete (manual JSON + design review + reply slip):", final_res)
+        # 各節的 JSON 不在這裡合併：我們這一邊核對以後用 scripts/make_gemini_handoff.py --fill-quotes 填教科書原句、
+        # 併成 <課>/_archive/build/manual_<deck>.json，再跑 html_manual.py。
 
 
-await parallel(
-    ["d2", "d345"],
-    lambda kind: run_d2_track() if kind == "d2" else run_d345_track(),
-)
-manual_out_path = f"{CD}/_archive/build/manual_{DECK}.json"
+# ---------------- 停用的兩步（留著不刪，不會被呼叫；理由在檔頭） ----------------
+def _disabled_d1_blueprint():
+    """停用（2026-12-09）：另一個引擎自己排張序、挑版型。張序現在由我們這一邊排成講述大綱（AGENTS.md 硬規則 25）。
+    原來的提示詞要它照張數與版型的配比排出整講的張單；那些要求已經拿掉，這裡只留步驟的骨架當紀錄。"""
+    out_p = f"{HDIR}/outline_{DECK}.json"
+    return run_labeled(
+        "d1:blueprint",
+        f"""（停用的步驟，不要執行。）原來的任務：讀交接資料夾的事實摘要與課程設定，設計 `{DECK}` 的完整張單，寫入 `{out_p}`。
+現在的做法：張序看 `{OUTLINE}`（我們這一邊寫的講述大綱）；你覺得講不通的地方寫在回條。""",
+        role=f"[disabled] Blueprint ({DECK})",
+        model=model_for("d1"),
+    )
 
-# Phase E: 輕量協調層（Orchestrator / flash）組裝、產檔、LibreOffice 實排檢查、html_manual 與清單產出
-phase("E: Mechanical Assembly, Render Check, Teacher Manual HTML & Deliverables")
-final_res = await run_labeled(
-    "e:assemble_and_verify",
-    f"""請執行 `{DECK}` 最後組裝與機械驗證（不改動同課程其他講次的素材池行號）：
-1. 將 `{HDIR}/sec*_polished.md` 依節次組裝進 `{CD}/sources/` 對應素材池與 `{CD}/sources/decks/{DECK}.md`，並確認 `{manual_out_path}` 涵蓋 `sources/decks/{DECK}.md` 的每一個 slug（若有拆張新增 slug，補齊對應項目）。
-2. 在 `{KIT}/scripts` 依序執行：
-   - `style_check.py --course {COURSE} --deck {DECK}`（修補缺漏英文或禁用詞至 `RED 0`）
-   - `gen_pptx.py --course {COURSE} --deck {DECK}`（確認 `check_deck` `ALL GREEN`）
-   - `strip_notes.py --check`（確認備忘稿 0 張）
-   - `export_pdf.py`（LibreOffice 產 PDF、PNG 與縮圖拼板）
-   - `check_render.py`（修到實排 `RED 0, WARN 0`）
-   - `html_deck.py`（產完整 HTML 與 `--max-side 640 --quality 42` `<4 MB` HTML 小圖版）
-   - `html_manual.py --course {COURSE} --deck {DECK} --min-orig-pct 28 --min-svgs 15 --strict`（產 `成品/教師參考手冊_{DECK}.html`，確認 0 RED、無缺張、原文比例 30%–40%、含向量 SVG 簡圖、無代號雜訊）
-3. 檢視縮圖拼板確認無壓邊或截字，更新 `{CD}/成品/參考資料_{DECK}.md` 與 `{CD}/成品/待教師裁決清單_{DECK}.md`。
-回傳 `{{"path": "{CD}/成品/教師參考手冊_{DECK}.html", "count": 1, "notes": "投影片與講台教師手冊全綠通過可交件"}}`。""",
-    role=f"Build & Render Verifier ({DECK})",
-    model=model_for("e", "flash"),
-)
 
-log("Stage 2-3 (D1-D5 + E) sharded workflow complete:", final_res)
+def _disabled_e_assemble():
+    """停用（2026-12-09）：最後的組裝、產檔、算圖、產教師手冊的網頁、交件。這些需要操作電腦的事收回我們這一邊
+    （教師 2026-12-03）。原來的提示詞要它把各個檢查跑到全部通過再回報；那些檢查抓不到「講不下去」，也已經拿掉。"""
+    return run_labeled(
+        "e:assemble_and_verify",
+        f"""（停用的步驟，不要執行。）原來的任務：把各節的句子組裝進 `{CD}/sources/`、產檔、算圖、產教師手冊的網頁、更新清單。
+現在的做法：這些由我們這一邊的主 session 做；你交句子檔、母圖、回條、手冊的 JSON 與視覺設計的檢討就好。""",
+        role=f"[disabled] Build & Render ({DECK})",
+        model=model_for("e"),
+    )

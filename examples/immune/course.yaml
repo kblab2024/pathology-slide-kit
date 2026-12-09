@@ -62,7 +62,7 @@ sizes:
   min: 20                 # 出處以外的下限（RED）
   body_warn: 24           # 內文低於此值 WARN
   char_warn: 120          # 每張可見字元 >120 WARN
-  char_red: 160           # >160 RED
+  char_red: 160           # >160 RED（2026-12-09 起只是 WARN：放不放得下照行數判斷）
   title_warn_chars: 40
   img_rate_min: 0.65
   table_max_rows: 5       # 表格超過就自動拆成同標題連張（含表頭）

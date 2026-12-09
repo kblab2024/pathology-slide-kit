@@ -97,7 +97,8 @@ def capacity(course_name):
 def as_markdown(c):
     L = [f"# fit_capacity：{c['course']}（{c['slide_in'][0]}×{c['slide_in'][1]} in）", "",
          "字級：" + "、".join(f"{k} {v}" for k, v in c["sizes"].items()),
-         f"每張可見字元：>{c['char_warn']} 提醒、>{c['char_red']} RED；表格超過 {c['table_max_rows']} 列自動拆同標題連張。",
+         f"每張可見字元：>{c['char_warn']}、>{c['char_red']} 都只是提醒（2026-12-09 起）；放不放得下照行數：寫完跑 "
+         "check_written.py（或 fit_lines.py）量每一張的行數。表格超過 {0} 列自動拆同標題連張。".format(c['table_max_rows']),
          "字數以全形字計；英文約 2 個字母算 1 字寬。實際放不放得下以產檔後 _layout.json 與算圖為準。", "",
          f"- 標題每行 {c['types']['title']['每行字數']} 字（超過 2 行改小字標題，每行 {c['types']['title']['小字標題每行字數']} 字）", ""]
     for key, r in c["types"]["by_title"].items():

@@ -25,6 +25,8 @@
       ]
     }
   }
+  課本（Robbins）自己前後不一的那一張（2026-12-09；AGENTS.md 硬規則 1、24）：items 裡加一段 {"tag": "課本前後不一", "text": "兩處各怎麼寫、各在哪一頁"}，
+  照一般的段落畫（小標顯示成【課本前後不一】），不另加欄位；兩處的英文原句照事實編號填進 quotes。
 
 用法：
   cd <kit>/scripts && SLIDEKIT_MATERIALS=<materials> PYTHONIOENCODING=utf-8 python html_manual.py \

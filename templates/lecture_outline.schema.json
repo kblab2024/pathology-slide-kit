@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "講述大綱（機器讀的那一份）：workflows/lecture-outline.js 寫、scripts/line_budget.py 補長度上限、寫作單與要圖單照它寫",
+  "description": "blueprint.schema.json 的超集：sections、slides 的欄位照舊（scripts/assemble.py、check_written.py 讀得懂），另加講述大綱要的欄位。張序與每一張講哪一件事由我們這一邊排（硬規則 25）；另一個引擎照它寫每一張的句子，不改張序。給人讀的版本是同一份大綱的說明檔（範本 templates/lecture_outline.template.md）。",
+  "type": "object",
+  "required": ["deck", "sections", "slides"],
+  "properties": {
+    "course": {"type": "string"},
+    "deck": {"type": "string"},
+    "cap": {"type": "integer", "description": "全講張數上限（硬規則 19；course.yaml decks.<deck>.cap 有寫就照它）"},
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["label", "title", "segments"],
+        "properties": {
+          "label": {"type": "string", "description": "第一節、第二節…"},
+          "title": {"type": "string"},
+          "line": {"type": "string", "description": "這一節的那條線：一兩句，這一節開頭的張（分隔張的引言或第一張）要把它說出來"},
+          "minutes_target": {"type": "number"},
+          "segments": {"type": "array", "items": {"type": "object", "required": ["id", "title"],
+            "properties": {"id": {"type": "string"}, "title": {"type": "string"}}}}
+        }
+      }
+    },
+    "slides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["slug", "segment", "type", "brief", "point", "bridge"],
+        "properties": {
+          "slug": {"type": "string", "description": "全講唯一；沿用舊張就用舊 slug"},
+          "segment": {"type": "string"},
+          "type": {"enum": ["title", "divider", "left", "flash", "big", "pair", "robbins", "table3", "quiz", "stats", "diagram"]},
+          "point": {"type": "string", "description": "這一張講的那一件事（一句話；給寫句子的人的方向，不是投影片上的句子，不替對方造句）"},
+          "bridge": {"type": "string", "description": "從上一張怎麼接過來：上一張留下什麼問題、這一張在回答什麼。寫不出來就是張序錯了"},
+          "brief": {"type": "string", "description": "assemble.py 要的欄位；寫 point＋bridge 的合併摘要即可"},
+          "how": {"enum": ["new", "keep", "reword", "split", "merge", "moved"], "description": "改版時：沿用、只改字、拆、併、新增、搬"},
+          "from": {"type": "array", "items": {"type": "string"}, "description": "改版時：來自哪幾張舊 slug"},
+          "img": {"type": "array", "items": {"type": "object", "required": ["path"], "properties": {
+            "path": {"type": "string"}, "src": {"type": "string"}, "label": {"type": "string"}, "desc": {"type": "string"}}}},
+          "fig": {"type": "string", "description": "要圖單的編號（這一張要另一個引擎畫一張新的示意圖時；對到 figures[].id）"},
+          "flow": {"type": "string", "description": "流程圖規格（<規格.json>#<圖名>）；只給真的有時間先後或因果推進的內容（硬規則 23）。格子裡的字交給另一個引擎寫的圖，規格放 _archive/build/flow_<deck>_sec<N>.json（一節一檔），並寫 cells"},
+          "flow_style": {"enum": ["timeline", "spine", "stack", "steps", "merge", "fork", "cycle", "diamond", "sieve"], "description": "流程圖的排法（硬規則 22：照形狀挑、相鄰兩張不同種；同一個流程拆兩頁時兩頁同一種）。我們定，另一個引擎不改"},
+          "flow_opts": {"type": "object", "description": "流程圖規格的其他鍵（scripts/draw_flow.py 檔頭）：end、carry（第二頁寫 1）、pill、stack_en、slot_h、w"},
+          "diagram_opts": {"type": "object", "description": "矩陣規格的其他鍵（gen_pptx.py 的 L_diagram）：orient、node_w、label_w、cell_pt、label_pt、name_pt、gap、groups（light 一律 FFFFFF，硬規則 21、23）、node_groups（每個項目用 groups 的哪一組）"},
+          "cells": {
+            "type": "array",
+            "description": "流程圖或矩陣的格子（2026-12-09 起試行；scripts/fill_cells.py）：結構由我們定，每一格的字由另一個引擎寫在 sec<N>_cells.md。代號：流程圖 N1、N2…（並排的小格 N2a、N2b；箭頭 N1→N2；diamond 的兩支 N1→N2a、N1→N2b；cycle 回頭 N<最後>→N1；sieve 的來源 S）；矩陣 N1…（項目）、R1…（面向）、R1N2（格子）。fill_cells.py --skeleton 照這一欄做規格的骨架，--codes 印寫作單那一欄",
+            "items": {"type": "object", "required": ["code"], "properties": {
+              "code": {"type": "string"},
+              "what": {"type": "string", "description": "這一格講哪一件事（給寫字的人的方向，不是格子裡的字）"},
+              "max_lines": {"type": "integer", "description": "最多幾行（預設 2；回頭箭頭與來源 4）"},
+              "max_chars": {"type": "integer", "description": "最多約幾個全形字（英文兩個字母算一個；沒寫就照排法估）"},
+              "text": {"type": "string", "description": "我們定好的字（例：承上頁那一格、矩陣的項目名與面向名）；有這一欄的格子不給另一個引擎寫，格子裡換行寫 ⏎"}}}
+          },
+          "labels": {"description": "預計標幾個標籤（數字），或標哪些構造（[\"中文(English)\", …]）"},
+          "caption_lines": {"type": "integer", "description": "這一頁的說明句假設幾行（標籤規格照這個調；有標籤的 flash 最多 2）"},
+          "table_cols": {"type": "integer", "description": "table3 幾欄（line_budget.py 照它算每格每行幾字）"},
+          "diagram": {"type": "string", "description": "矩陣（course.yaml diagrams 的名稱；新的用 <deck>_ 開頭，骨架與填好的規格先放 _archive/build/diagrams_<deck>/，組裝時 merge_diagrams.py 併進 course.yaml）；只用在講過以後的複習。格子裡的字交給另一個引擎寫的，也寫 cells"},
+          "quiz": {"type": "string"},
+          "exam_anchor": {"type": "array", "items": {"type": "string"}, "description": "國考題接在講完那件事的這一張後面"},
+          "fact_ids": {"type": "array", "items": {"type": "string"}},
+          "lit_ids": {"type": "array", "items": {"type": "string"}},
+          "keep_lines": {"type": "array", "items": {"type": "string"}, "description": "照抄的行（教師自己的句子、題庫逐字）：不給另一個引擎改"},
+          "special": {"type": "string", "description": "教師或課本的特別交代（例：課本前後不一：投影片照正文寫一句、不並陳，兩處與頁碼寫進教師參考手冊那一張；硬規則 1）"},
+          "minutes": {"type": "number"},
+          "budget": {"type": "object", "description": "scripts/line_budget.py --write 寫的長度上限：{lines, chars_per_line, text}；寫作單照抄 text"}
+        }
+      }
+    },
+    "not_on_slides": {
+      "type": "array",
+      "description": "不上投影片的主題（移到參考資料）：先移沒有國考題靠著、教師多半會帶過的；有國考題靠著的不移",
+      "items": {"type": "object", "required": ["topic", "why"], "properties": {
+        "topic": {"type": "string"}, "why": {"type": "string"}, "from": {"type": "array", "items": {"type": "string"}}}}
+    },
+    "figures": {
+      "type": "array",
+      "description": "要圖單的機器版（給人讀的要圖單照範本 templates/figure_request.template.md 寫）：一張一個大場景",
+      "items": {"type": "object", "required": ["id", "slide", "draw", "must_show", "must_not_draw", "filename"], "properties": {
+        "id": {"type": "string"}, "slide": {"type": "string", "description": "放在哪一張（slug）"},
+        "draw": {"type": "string", "description": "畫什麼（一個大場景）"},
+        "must_show": {"type": "array", "items": {"type": "string"}},
+        "must_not_draw": {"type": "array", "items": {"type": "string"}},
+        "pair_with": {"type": "string", "description": "和哪一頁或哪張截圖並排"},
+        "aspect": {"type": "string", "description": "長寬比，例 16:9、4:3、1:1"},
+        "margin": {"type": "string", "description": "主體畫在中央約七成、四周各留 12–15% 的白邊"},
+        "background": {"type": "string", "description": "底色（之後去背用）：預設純白 #FFFFFF，不要淡藍或漸層（淡藍底要先灌白才去得掉）"},
+        "labels": {"description": "預計標幾個標籤、標哪些構造（我們量過放得下的數目）"},
+        "caption_lines": {"type": "integer"},
+        "filename": {"type": "string", "description": "<deck>_nb_<英文短名>_M.png，存在哪裡寫在要圖單"}
+      }}
+    }
+  }
+}

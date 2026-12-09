@@ -88,9 +88,9 @@ sizes:
   min: 24                 # 出處以外的下限（低於即 RED）
   body_warn: 24           # 內文低於此值 WARN
   char_warn: 150          # 每張可見字元超過即 WARN
-  char_red: 200           # 超過即 RED（每張 200 字）
+  char_red: 200           # 2026-12-09 起只是提醒（WARN）：放不放得下照行數判斷（fit_lines.py），不要為了字數削字
   title_warn_chars: 40
-  img_rate_min: 0.65      # 內容張有圖率下限（教師自製檔實測 65–71%）
+  img_rate_min: 0.65      # 內容張有圖率的參考值（教師自製檔實測 65–71%）；2026-12-09 起低於它只是提醒（WARN）、框架圖（矩陣）不算有圖，不要為了它把內容做成矩陣
   table_max_rows: 5       # 表格超過就自動拆成同標題連張（含表頭）
   # 頁碼：gen_pptx 從不放頁碼（他的 deck 不放；靜態頁碼 check_deck 判 RED），不必設定
 
@@ -112,7 +112,8 @@ layout:                   # 版型微調
   quiz_note_band: {fill: EFF6FF, bar: 2563EB}     # 國考題題下那一行放進淡底橫條
   flow_style: stack       # 流程圖沒有在規格寫 "style" 時的排法；照流程的形狀挑、相鄰兩張不同種（timeline｜spine｜stack｜steps｜merge｜fork｜cycle｜diamond｜sieve；硬規則 22）
 
-# rewrite:                 # 選填：請 Gemini 重寫句子的設定（每一講必做，AGENTS.md 硬規則 17；scripts/rewrite_pack.py 讀這一段）
+# rewrite:                 # 選填：重寫包的設定（scripts/rewrite_pack.py 讀這一段）。2026-12-09 起句子由另一個引擎照寫作單先寫（AGENTS.md 硬規則 17），
+#                          # 重寫包只留給舊課與我們臨時加寫的張
 #   label: C免疫            # 重寫包檔名用的簡稱（預設：課程代碼＋deck 代號）
 #   keep: ['^某一句引句的開頭', '我覺得']   # 照抄的行（正規表示式）：引句、教師自己的比喻與個人意見。數字卡片、封面、分隔張、國考題張本來就不給重寫
 #   src: [_archive/written/w_a.md]             # 句子所在的檔（預設素材池）；素材池是從批檔組裝的課才要寫

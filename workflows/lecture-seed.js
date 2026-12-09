@@ -1,13 +1,16 @@
 export const meta = {
   name: 'lecture-seed',
-  description: 'Stage 1c dual-engine seed: synthesize pedagogical pacing, pruning choices, histologic/anatomic schematic specs (Must-Show / Must-NOT-Draw), true-flowchart vs non-flowchart routing, and independent-disease non-merge guardrails into design_seed_<deck>.md without pre-writing slide sentences. Opus only.',
-  whenToUse: 'Right after lecture-gather.js + merge_facts.py at the end of Stage 1, before handing off to Gemini Stage 2-3 (D1-D5).',
+  description: '[DISABLED since 2026-12-09: slide order is now set by our side in the lecture outline; use lecture-outline.js] Stage 1c dual-engine seed: synthesize pedagogical pacing, pruning choices, histologic/anatomic schematic specs (Must-Show / Must-NOT-Draw), true-flowchart vs non-flowchart routing, and independent-disease non-merge guardrails into design_seed_<deck>.md without pre-writing slide sentences. Opus only.',
+  whenToUse: 'Do not use for new lectures (disabled 2026-12-09). Kept for the record of lectures built with the 2026-11-29 seed handoff.',
   phases: [
     { title: 'Draft Seed', detail: 'synthesize pedagogical arc, pruning list, and histologic schematic specs' },
     { title: 'Histology & Guardrail Review', detail: 'fresh-eyes check on histologic accuracy, Rule 23 routing, and anti-anchoring' },
   ],
 }
 
+// 2026-12-09 起停用（留著不刪）：這支寫的是先期構想種子 design_seed_<deck>.md，張序交給另一個引擎從種子排。
+// 2026-12-03 照那樣做的兩份講義，教師說「整體投影片編排是不通順的，我根本講不下去」。現在張序由我們這一邊排成講述大綱
+// （AGENTS.md 硬規則 25；workflows/lecture-outline.js；docs/雙引擎協作工作流.md 第 9 節）。新的講不要再跑這一支。
 // args: {kit, materials, course, deck?: 'main', handoff_dir?, effort?: 'xhigh', effort_hard?: 'max', done?: {label: path}}
 const A0 = args || {}
 const norm = (p) => (p ? String(p).replace(/\\/g, '/').replace(/\/+$/, '') : '')

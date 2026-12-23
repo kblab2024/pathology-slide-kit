@@ -2,7 +2,7 @@
 
 教師 2026-10-14：「這種多 session 的做法我覺得很棒，請作為範例寫進所有 master」。同一天晚上他看完結果，把建一套課的做法定成四個階段、一個階段一個 session、共 4 個 session：「i think this build script and tool => research with ultracode => draft with high/extra => deepen with ultracode workflow is surprisingly effective and economic」「stage 0 1 2 3 totally 4 session」。範例是 2026-10 的 A3 泌尿 L1（私人 repo `courses/uro-a3/`）。之後的課都照這個做法。
 
-本檔寫給所有工具。Claude Code 的指令放在括號裡（例：壓縮對話（Claude Code：`/compact`））；沒有多代理執行器的工具照 `AGENTS.md` 第 4.0 節與 `docs/跨工具做法.md` 做同樣的角色。
+本檔寫給所有工具。同時有好幾個 session 的大工作（窗口、總管、線），誰做什麼、什麼時候換任，另見 `docs/分層與換任.md`（試行版）。Claude Code 的指令放在括號裡（例：壓縮對話（Claude Code：`/compact`））；沒有多代理執行器的工具照 `AGENTS.md` 第 4.0 節與 `docs/跨工具做法.md` 做同樣的角色。
 
 ## 四個階段
 
@@ -48,7 +48,7 @@
 | 檔 | 放什麼 | 什麼時候改 |
 |---|---|---|
 | 計畫（plan） | 整門課的階段 × 日期 × 工作流 × 代理數與費用；教師已裁決表；每個階段的步驟；退路。放在課程的 `_archive/plan.md`，或直接寫進 handoff 的「四個階段」與「之後的階段」。Claude Code plan mode 存的計畫檔在使用者資料夾裡，只在本機，雲端與其他工具讀不到，要用的話複製進來 | 開工那個 session 寫；範圍或交期改了才改 |
-| `courses/<課>/_archive/handoff.md` | 交接的唯一狀態（格式見 `templates/handoff.template.md`）：<br>・下一個 session 的第一句<br>・四個階段的總表<br>・分支表：每個 repo 的分支、commit、有沒有 push<br>・做完的事<br>・DONE 表與 journal 路徑<br>・下一步（含報價要寫的數字與每個角色的強度）<br>・待辦<br>・下一講的待辦 | 每個 session 收尾時改，並 commit |
+| `courses/<課>/_archive/handoff.md` | 這門課做到哪裡的唯一狀態（格式見 `templates/handoff.template.md`；分層的工作另有 `00_現況.md`，只管哪個 session 在做什麼、誰是現任）：<br>・下一個 session 的第一句<br>・四個階段的總表<br>・分支表：每個 repo 的分支、commit、有沒有 push<br>・做完的事<br>・DONE 表與 journal 路徑<br>・下一步（含報價要寫的數字與每個角色的強度）<br>・待辦<br>・下一講的待辦 | 每個 session 收尾時改，並 commit |
 | `courses/<課>/CLAUDE.md` | 不太變的規則：開工順序、環境檢查、單一事實來源、工作流規則、交件、隱私（檔名叫 CLAUDE.md，內容對所有工具都適用） | 規則變了才改 |
 | `courses/<課>/brief.md` | 教師裁決（每列有日期） | 他每次裁決都改 |
 
@@ -69,7 +69,7 @@
    - 確認筆電不會闔蓋帶出門。
    - 要開 PowerPoint、會跳 macOS 授權視窗的步驟，問他能不能在電腦前。
    - 其他要他決定的事一起問。
-   - 他說好才開跑。
+   - 他說好才開跑。在哪個 session 開跑，就在那個 session 報、由他在那裡說；零星派代理一次 4 個以上或估計超過 US$50 也先報（硬規則 10）。
 6. **工作流在背景跑的同時，主 session 做不需要代理的事**：
    - 例：圖片盤點、程式畫圖（`scripts/draw_flow.py`）、補切教科書圖；Runway 母圖回來後設計標籤並用 `scripts/label_image.py` 疊上（示意圖的標準做法）。
    - 代理會讀的檔，等工作流跑完再改。
@@ -108,6 +108,6 @@
 
 ## 注意
 - 續跑一律用 DONE 表（`AGENTS.md` 硬規則 9）。
-- 一個 session 只做一個階段；做不完的寫進 handoff 的「下一步」，不硬撐到 context 用完。
+- 一個 session 只做一個階段；做不完的寫進 handoff 的「下一步」，不硬撐到 context 用完：用到 65% 就把交接的檔寫到最新、不接新的長事，75% 以前交接完（`scripts/ctx_usage.py` 量；教師 2026-12-23，試行）。報價以前先量，過了 65% 先換 session 再報（這一句是我們先定的）。
 - 跨 repo 的分支要寫進 handoff 的分支表：哪個 repo 停在哪個分支、為什麼。
 - 課程自己的文件或腳本若還是舊寫法（不寫 effort、反駁 3 位過半成立、複查到沒有新發現為止），以本檔與 `workflows/README.md` 為準，並在那門課的下一個 session 改掉。

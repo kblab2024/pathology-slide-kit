@@ -2,6 +2,7 @@
 
 > 複製到 `<materials>/courses/<課程>/_archive/handoff.md`。這是多 session 做法的交接檔（`<kit>/docs/多session做法.md`）：每個 session 開工先讀它，收尾時更新並 commit。
 > 不寫學生資料、私人數字、整合考題幹與答案；路徑寫相對路徑或 `<kit>`、`<materials>`。
+> 分層的工作（`<kit>/docs/分層與換任.md`）：現況檔在 <工作資料夾>/00_現況.md（現任總管與窗口的 id 在第一行）。沒有分層就刪掉這一行。
 
 > 下一個 session 的第一句（貼給下一個 session 的代理；任何工具都用這一句）：
 > **「先讀 pathology-slide-materials/courses/<課程>/_archive/handoff.md 與 pathology-slide-materials/courses/<課程>/CLAUDE.md，驗環境，然後做階段 <N>。」**

@@ -1,7 +1,7 @@
 export const meta = {
   name: 'lecture-verify',
   description: '雙引擎做一講大堂課的後半（另一個引擎交回各節的句子以後）：每節 事實查核 → 修訂（只改錯的字；放不下拆張、句子照搬；跑不算圖的產檔檢查）→ 整講通讀 → 複查 → 教師版清單與往來紀錄。',
-  whenToUse: '另一個引擎把 sec<N>_written.md 與回條放進交接資料夾以後；教師說開才跑。跑完由主 session 組裝、去背、標籤、產檔、算圖逐張看、交草稿。',
+  whenToUse: '另一個引擎把 sec<N>_written.md 與回條放進交接資料夾以後；教師說開才跑。跑完由主 session 組裝、去背、標籤、產檔、算圖（代理分節逐張看，主 session 看被標出來的與抽樣）、交草稿。',
   phases: [
     { title: '代寫', detail: '只有 args.self_write 點名的節才有：教師臨時加寫、來不及等另一個引擎時，由我們照寫作單寫那幾節（預設沒有）', model: 'opus' },
     { title: '事實查核', detail: '每節：逐句、逐格（含 sec<N>_cells.md 的流程圖與矩陣格子）對事實帳與截圖；列要改的字、要退回的句子、課本前後不一', model: 'opus' },

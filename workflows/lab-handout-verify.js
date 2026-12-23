@@ -1,7 +1,7 @@
 export const meta = {
   name: 'lab-handout-verify',
   description: '雙引擎做一份實驗講義的後半（另一個引擎交回各例的 cases_raw 以後）：每片 對截圖與事實單核對（只改錯的字，寫成 cases/）→ 整份通讀 → 複查 → 教師版清單與往來紀錄。',
-  whenToUse: '另一個引擎把 _archive/written/cases_raw/<ID>.json、母圖與回條放好以後；教師說開才跑。跑完由主 session 帶入註記、產檔（lab_pair.py）、算圖逐頁看、交草稿。',
+  whenToUse: '另一個引擎把 _archive/written/cases_raw/<ID>.json、母圖與回條放好以後；教師說開才跑。跑完由主 session 帶入註記、產檔（lab_pair.py）、算圖（代理分節逐頁看，主 session 看被標出來的與抽樣）、交草稿。',
   phases: [
     { title: '代寫', detail: '只有 args.self_write 點名的例才有：來不及等另一個引擎時由我們照寫作單寫（預設沒有）', model: 'opus' },
     { title: '對截圖', detail: '每片：逐句對截圖與看圖事實單；事實錯的只改錯的字，寫成 cases/；句子的毛病列退回；跑 check_cases_lab 到 RED 0', model: 'opus' },

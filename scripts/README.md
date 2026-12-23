@@ -156,6 +156,22 @@ Mac、任務 B 與交件工具（不收 `--course`，除了 draw_flow 的 `--cou
 - `verify_quotes.py [<指南資料夾或檔>…]`：風格指南引句逐字核對；語料見上方 `corpus_dir()`，找不到語料時結束碼 2；語料資料夾的 `pseudonyms.tsv` 讓代稱（同事甲…）也核對得到。
 - `check_public.py [--kit <路徑>]`：推上 GitHub 前檢查公開 kit：CR 換行、本機絕對路徑、電子郵件、舊模型名、第三人真名（讀私人 `corpus/pseudonyms.tsv`）、他人投影片引句（`other_*` 代號與 `corpus/other_segments.tsv`）、圖檔與大檔。FAIL 要是 0。
 
+## 量用量與抄教師的話（分層的工作用；`docs/分層與換任.md`，試行）
+
+兩支都只讀這台電腦上 Claude Code 的對話紀錄（`~/.claude/projects/`），不收 `--course`、不連網；雲端與其他工具沒有這份紀錄。共用的讀檔在 `cc_transcript.py`。
+
+```bash
+python ctx_usage.py                      # 自己：本機代號、第一次、最近、最高，與到門檻沒有（65%／75%）
+python ctx_usage.py session_…            # 執行中的另一個 session；已經結束的給本機代號（8 碼）
+python ctx_usage.py --list --cwd <字串>   # 執行中的各用了幾成
+python teacher_words.py <session>                       # 印出教師在那裡打的字與問答框的答案（逐字）
+python teacher_words.py <session> --append 教師的話.md   # 接在檔尾；重跑不會重複（--since 只抄某時刻以後）
+```
+
+- 用量＝每次回應的 input＋cache_read＋cache_creation，不含它派的代理；上下文大小預設 400,000，不同就給 `--window`。
+- `teacher_words.py` 只認標明是人打的訊息；別的 session 寄來的、系統通知、代理的回報不算。手記過的同一句它認不出來，會再抄一次。
+- 出題與課後整理的 session（專案代號結尾是 exams、review）它不抄。在別的資料夾開、做的卻是這兩類事的 session，程式認不出來，不要對它跑。
+
 ## 來源檔格式（素材池 pool.md）
 
 ```

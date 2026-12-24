@@ -156,7 +156,7 @@ Mac、任務 B 與交件工具（不收 `--course`，除了 draw_flow 的 `--cou
 - `verify_quotes.py [<指南資料夾或檔>…]`：風格指南引句逐字核對；語料見上方 `corpus_dir()`，找不到語料時結束碼 2；語料資料夾的 `pseudonyms.tsv` 讓代稱（同事甲…）也核對得到。
 - `check_public.py [--kit <路徑>]`：推上 GitHub 前檢查公開 kit：CR 換行、本機絕對路徑、電子郵件、舊模型名、第三人真名（讀私人 `corpus/pseudonyms.tsv`）、他人投影片引句（`other_*` 代號與 `corpus/other_segments.tsv`）、圖檔與大檔。FAIL 要是 0。
 
-## 量用量與抄教師的話（分層的工作用；`docs/分層與換任.md`，試行）
+## 量用量與抄教師的話（分層的工作用；`docs/分層與換任.md`）
 
 兩支都只讀這台電腦上 Claude Code 的對話紀錄（`~/.claude/projects/`），不收 `--course`、不連網；雲端與其他工具沒有這份紀錄。共用的讀檔在 `cc_transcript.py`。
 

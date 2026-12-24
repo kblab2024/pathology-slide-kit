@@ -2,7 +2,7 @@
 
 教師 2026-10-14：「這種多 session 的做法我覺得很棒，請作為範例寫進所有 master」。同一天晚上他看完結果，把建一套課的做法定成四個階段、一個階段一個 session、共 4 個 session：「i think this build script and tool => research with ultracode => draft with high/extra => deepen with ultracode workflow is surprisingly effective and economic」「stage 0 1 2 3 totally 4 session」。範例是 2026-10 的 A3 泌尿 L1（私人 repo `courses/uro-a3/`）。之後的課都照這個做法。
 
-本檔寫給所有工具。同時有好幾個 session 的大工作（窗口、總管、線），誰做什麼、什麼時候換任，另見 `docs/分層與換任.md`（試行版）。Claude Code 的指令放在括號裡（例：壓縮對話（Claude Code：`/compact`））；沒有多代理執行器的工具照 `AGENTS.md` 第 4.0 節與 `docs/跨工具做法.md` 做同樣的角色。
+本檔寫給所有工具。同時有好幾個 session 的大工作（窗口、總管、線、幕僚），誰做什麼、什麼時候換任，另見 `docs/分層與換任.md`。Claude Code 的指令放在括號裡（例：壓縮對話（Claude Code：`/compact`））；沒有多代理執行器的工具照 `AGENTS.md` 第 4.0 節與 `docs/跨工具做法.md` 做同樣的角色。
 
 ## 四個階段
 
@@ -108,6 +108,6 @@
 
 ## 注意
 - 續跑一律用 DONE 表（`AGENTS.md` 硬規則 9）。
-- 一個 session 只做一個階段；做不完的寫進 handoff 的「下一步」，不硬撐到 context 用完：用到 65% 就把交接的檔寫到最新、不接新的長事，75% 以前交接完（`scripts/ctx_usage.py` 量；教師 2026-12-23，試行）。報價以前先量，過了 65% 先換 session 再報（這一句是我們先定的）。
+- 一個 session 只做一個階段；做不完的寫進 handoff 的「下一步」，不硬撐到 context 用完：用到 65% 就把交接的檔寫到最新、不接新的長事，75% 以前交接完（`scripts/ctx_usage.py` 量；教師 2026-12-23）。報價以前先量，過了 65% 先換 session 再報（這一句是我們先定的）。
 - 跨 repo 的分支要寫進 handoff 的分支表：哪個 repo 停在哪個分支、為什麼。
 - 課程自己的文件或腳本若還是舊寫法（不寫 effort、反駁 3 位過半成立、複查到沒有新發現為止），以本檔與 `workflows/README.md` 為準，並在那門課的下一個 session 改掉。
